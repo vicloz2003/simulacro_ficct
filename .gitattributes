@@ -1,0 +1,13 @@
+* text=auto eol=lf
+
+# Archivos de Unity en YAML: se fusionan con la herramienta de Unity
+*.unity merge=unityyamlmerge eol=lf
+*.prefab merge=unityyamlmerge eol=lf
+*.asset merge=unityyamlmerge eol=lf
+*.mat merge=unityyamlmerge eol=lf
+*.meta merge=unityyamlmerge eol=lf
+
+# Binarios
+*.wav binary
+*.png binary
+*.ttf binary
