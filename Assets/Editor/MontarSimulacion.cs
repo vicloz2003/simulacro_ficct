@@ -74,6 +74,14 @@ public static class MontarSimulacion
         so = new SerializedObject(gestor);
         so.FindProperty("tiempoLimite").floatValue = 60f;    // un minuto para evacuar
         so.FindProperty("tiempoIdeal").floatValue = 30f;
+        so.FindProperty("objetivoAlarma").intValue = 0;
+        so.FindProperty("objetivoZonaSegura").intValue = 2;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        so = new SerializedObject(objetivos);
+        var textos = so.FindProperty("objetivos");
+        string[] listaObjetivos = { "Activa la alarma con el pulsador", "Rescata a los heridos (0/3)", "Llega al punto de encuentro" };
+        textos.arraySize = listaObjetivos.Length;
+        for (int i = 0; i < listaObjetivos.Length; i++) textos.GetArrayElementAtIndex(i).stringValue = listaObjetivos[i];
         so.ApplyModifiedPropertiesWithoutUndo();
 
         // Sirena: suena en bucle al empezar la emergencia
@@ -145,6 +153,216 @@ public static class MontarSimulacion
         for (int i = 0; i < luces.Count; i++) lista.GetArrayElementAtIndex(i).objectReferenceValue = luces[i];
         so.ApplyModifiedPropertiesWithoutUndo();
         UnityEventTools.AddPersistentListener(Evento(gestor), controlLuz.ActivarEmergencia);
+
+        // ---------- Personas ----------
+        var punto = new GameObject("Punto_encuentro").transform;
+        punto.SetParent(raiz.transform, false);
+        punto.position = PuntoEncuentro;
+        var gestorPersonas = raiz.AddComponent<GestorPersonas>();
+        Asignar(gestorPersonas, "objetivos", objetivos);
+        Asignar(gestor, "personas", gestorPersonas);
+        UnityEventTools.AddPersistentListener(Evento(gestor), gestorPersonas.EvacuarTodas);
+        Personas(raiz.transform, gestor, gestorPersonas, punto, nivelPiso, pisos);
+    }
+
+    // Puntos de rutina de cada piso (pasillo y aulas) y las 22 personas repartidas en ellos.
+    static void Personas(Transform raiz, GestorSimulacion gestor, GestorPersonas gestorPersonas, Transform punto, System.Func<int, float> nivelPiso, int pisos)
+    {
+        var contenedor = new GameObject("Personas").transform;
+        contenedor.SetParent(raiz, false);
+        var rutas = new GameObject("Puntos_rutina").transform;
+        rutas.SetParent(raiz, false);
+        var material = MaterialFigura();
+        var azar = new System.Random(236);   // semilla fija: la misma escena cada vez que se genera
+        float R(float a, float b) => a + (float)azar.NextDouble() * (b - a);
+
+        // puntos por piso; se ajustan al NavMesh recién horneado
+        Transform[] Puntos(int k, params Vector2[] xz)
+        {
+            float y = nivelPiso(k);
+            var lista = new System.Collections.Generic.List<Transform>();
+            foreach (var p in xz)
+            {
+                if (!NavMesh.SamplePosition(new Vector3(p.x, y + 0.2f, p.y), out var h, 1.5f, NavMesh.AllAreas) || Mathf.Abs(h.position.y - y) > 0.5f)
+                {
+                    Debug.LogWarning("FICCT: punto de rutina fuera del NavMesh en piso " + k + " " + p);
+                    continue;
+                }
+                var t = new GameObject("Punto_p" + k).transform;
+                t.SetParent(rutas, false);
+                t.position = h.position;
+                lista.Add(t);
+            }
+            return lista.ToArray();
+        }
+        var puntos = new Transform[pisos + 1][];
+        puntos[0] = Puntos(0, new Vector2(20.5f, 26f), new Vector2(20.5f, 40f), new Vector2(20.5f, 52f), new Vector2(17f, 7f),
+                           new Vector2(11f, 9f), new Vector2(11f, 21f), new Vector2(5f, 44f), new Vector2(14f, 47f));
+        for (int k = 1; k <= pisos; k++)
+        {
+            var xz = new System.Collections.Generic.List<Vector2>
+            {
+                new Vector2(11f, 29f), new Vector2(11f, 39f), new Vector2(11f, 50f), new Vector2(11f, 60f),
+                new Vector2(4.5f, 30.7f), new Vector2(4.5f, 40.8f), new Vector2(4.5f, 50.9f),
+                new Vector2(18f, 32f), new Vector2(18f, 41.6f), new Vector2(18f, 51.2f),
+            };
+            if (k == 1) xz.Add(new Vector2(11f, 9f));            // terraza
+            if (k == 2 || k == 3) xz.Add(new Vector2(11f, 12f)); // pasillo de las oficinas del frente
+            if (k == 4) { xz.Add(new Vector2(8f, 6f)); xz.Add(new Vector2(12f, 10f)); }   // auditorio
+            puntos[k] = Puntos(k, xz.ToArray());
+        }
+
+        // escalera de emergencia: algunas personas de arriba salen por ahí (otra ruta)
+        Transform Intermedio(int k)
+        {
+            var t = new GameObject("Paso_emergencia_p" + k).transform;
+            t.SetParent(rutas, false);
+            t.position = new Vector3(9.4f, nivelPiso(k), 71.2f);
+            return t;
+        }
+        var intermedios = new Transform[pisos + 1];
+        for (int k = 1; k <= pisos; k++) intermedios[k] = Intermedio(k);
+
+        Color[] ropas = { new Color(0.15f, 0.3f, 0.65f), new Color(0.75f, 0.15f, 0.15f), new Color(0.9f, 0.9f, 0.9f), new Color(0.2f, 0.5f, 0.25f),
+                          new Color(0.95f, 0.75f, 0.2f), new Color(0.35f, 0.35f, 0.38f), new Color(0.55f, 0.25f, 0.55f), new Color(0.1f, 0.1f, 0.12f), new Color(0.95f, 0.5f, 0.2f) };
+        Color[] pantalones = { new Color(0.12f, 0.16f, 0.3f), new Color(0.08f, 0.08f, 0.09f), new Color(0.4f, 0.33f, 0.25f), new Color(0.3f, 0.32f, 0.35f) };
+        Color[] pieles = { new Color(0.87f, 0.68f, 0.52f), new Color(0.72f, 0.52f, 0.37f), new Color(0.55f, 0.38f, 0.25f), new Color(0.93f, 0.78f, 0.65f) };
+        Color[] pelos = { new Color(0.08f, 0.06f, 0.05f), new Color(0.25f, 0.15f, 0.08f), new Color(0.5f, 0.35f, 0.15f), new Color(0.15f, 0.12f, 0.1f) };
+        T Elegir<T>(T[] a) => a[azar.Next(a.Length)];
+
+        int n = 0;
+        void Crear(int piso, PersonaFICCT.Tipo tipo, Vector3? lugar = null)
+        {
+            var go = new GameObject("Persona_" + (++n) + "_p" + piso + (tipo == PersonaFICCT.Tipo.Normal ? "" : "_" + tipo));
+            go.layer = CapaInteractuable;
+            go.transform.SetParent(contenedor, false);
+            Vector3 inicio = lugar ?? puntos[piso][azar.Next(puntos[piso].Length)].position;
+            if (lugar.HasValue && NavMesh.SamplePosition(inicio + Vector3.up * 0.2f, out var h, 1.5f, NavMesh.AllAreas)) inicio = h.position;
+            go.transform.position = inicio;
+            go.transform.rotation = Quaternion.Euler(0f, R(0f, 360f), 0f);
+
+            var figura = ArmarFigura(go.transform, material, out var partes);
+            var agente = go.AddComponent<NavMeshAgent>();
+            agente.radius = 0.3f; agente.height = 1.8f; agente.speed = 1.2f; agente.angularSpeed = 360f; agente.acceleration = 10f;
+            agente.stoppingDistance = 0.3f;
+            agente.avoidancePriority = azar.Next(30, 70);
+            var cap = go.AddComponent<CapsuleCollider>();
+            cap.radius = 0.3f; cap.height = 1.8f; cap.center = new Vector3(0f, 0.9f, 0f);
+            var rb = go.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+
+            var fp = go.AddComponent<FiguraPersona>();
+            var so = new SerializedObject(fp);
+            so.FindProperty("cuerpo").objectReferenceValue = figura;
+            so.FindProperty("brazoIzquierdo").objectReferenceValue = partes[0];
+            so.FindProperty("brazoDerecho").objectReferenceValue = partes[1];
+            so.FindProperty("piernaIzquierda").objectReferenceValue = partes[2];
+            so.FindProperty("piernaDerecha").objectReferenceValue = partes[3];
+            void Lista(string campo, params string[] nombres)
+            {
+                var rs = figura.GetComponentsInChildren<Renderer>().Where(r => nombres.Contains(r.name)).ToArray();
+                var l = so.FindProperty(campo);
+                l.arraySize = rs.Length;
+                for (int i = 0; i < rs.Length; i++) l.GetArrayElementAtIndex(i).objectReferenceValue = rs[i];
+            }
+            Lista("ropa", "Torso", "Brazo");
+            Lista("pantalon", "Pierna", "Cadera");
+            Lista("piel", "Cabeza", "Mano");
+            Lista("pelo", "Pelo");
+            so.FindProperty("colorRopa").colorValue = Elegir(ropas);
+            so.FindProperty("colorPantalon").colorValue = Elegir(pantalones);
+            so.FindProperty("colorPiel").colorValue = Elegir(pieles);
+            so.FindProperty("colorPelo").colorValue = Elegir(pelos);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var persona = go.AddComponent<PersonaFICCT>();
+            so = new SerializedObject(persona);
+            so.FindProperty("tipo").enumValueIndex = (int)tipo;
+            var rutina = so.FindProperty("puntosRutina");
+            rutina.arraySize = puntos[piso].Length;
+            for (int i = 0; i < puntos[piso].Length; i++) rutina.GetArrayElementAtIndex(i).objectReferenceValue = puntos[piso][i];
+            so.FindProperty("puntoEncuentro").objectReferenceValue = punto;
+            // una de cada tres personas de los pisos sale por la escalera de emergencia
+            if (piso > 0 && tipo == PersonaFICCT.Tipo.Normal && azar.Next(3) == 0)
+                so.FindProperty("puntoIntermedio").objectReferenceValue = intermedios[piso];
+            so.FindProperty("velocidadRutina").floatValue = R(0.9f, 1.5f);
+            so.FindProperty("velocidadEvacuar").floatValue = R(2f, 3.8f);
+            so.FindProperty("segundosReaccion").floatValue = R(0f, 2.5f);
+            so.FindProperty("gestor").objectReferenceValue = gestor;
+            so.FindProperty("personas").objectReferenceValue = gestorPersonas;
+            so.FindProperty("textoIndicacion").stringValue = "";
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 22 personas: PB 4, piso 1 5, piso 2 5, piso 3 4, piso 4 4 (con 3 heridas y 1 desorientada)
+        for (int i = 0; i < 4; i++) Crear(0, PersonaFICCT.Tipo.Normal);
+        for (int i = 0; i < 3; i++) Crear(1, PersonaFICCT.Tipo.Normal);
+        Crear(1, PersonaFICCT.Tipo.Desorientada, new Vector3(11f, nivelPiso(1), 35f));
+        Crear(1, PersonaFICCT.Tipo.Herida, new Vector3(17.5f, nivelPiso(1), 33f));
+        for (int i = 0; i < 3; i++) Crear(2, PersonaFICCT.Tipo.Normal);
+        Crear(2, PersonaFICCT.Tipo.Herida, new Vector3(5.5f, nivelPiso(2), 32f));
+        Crear(2, PersonaFICCT.Tipo.Herida, new Vector3(11.2f, nivelPiso(2), 66.4f));
+        for (int i = 0; i < 4; i++) Crear(3, PersonaFICCT.Tipo.Normal);
+        for (int i = 0; i < 4; i++) Crear(4, PersonaFICCT.Tipo.Normal);
+    }
+
+    // Material compartido de las figuras (el color de cada parte va por MaterialPropertyBlock)
+    static Material MaterialFigura()
+    {
+        const string ruta = "Assets/Materiales/FICCT/Mat_Figura.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+        if (m == null)
+        {
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.SetFloat("_Smoothness", 0.25f);
+            AssetDatabase.CreateAsset(m, ruta);
+        }
+        return m;
+    }
+
+    // Figura de 1,8 m con los pies en el origen. Devuelve el "Cuerpo" y los pivotes de brazos y piernas.
+    static Transform ArmarFigura(Transform padre, Material material, out Transform[] partes)
+    {
+        var cuerpo = new GameObject("Cuerpo").transform;
+        cuerpo.SetParent(padre, false);
+        Transform Pieza(Transform p, string nombre, PrimitiveType tipo, Vector3 pos, Vector3 escala)
+        {
+            var go = GameObject.CreatePrimitive(tipo);
+            go.name = nombre;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.layer = CapaInteractuable;
+            go.transform.SetParent(p, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = escala;
+            var r = go.GetComponent<Renderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = ShadowCastingMode.On;
+            return go.transform;
+        }
+        Transform Pivote(string nombre, Vector3 pos)
+        {
+            var t = new GameObject(nombre).transform;
+            t.SetParent(cuerpo, false);
+            t.localPosition = pos;
+            return t;
+        }
+        Pieza(cuerpo, "Cadera", PrimitiveType.Cube, new Vector3(0f, 0.92f, 0f), new Vector3(0.4f, 0.16f, 0.22f));
+        Pieza(cuerpo, "Torso", PrimitiveType.Cube, new Vector3(0f, 1.24f, 0f), new Vector3(0.44f, 0.52f, 0.24f));
+        Pieza(cuerpo, "Cabeza", PrimitiveType.Sphere, new Vector3(0f, 1.63f, 0f), new Vector3(0.24f, 0.28f, 0.25f));
+        Pieza(cuerpo, "Pelo", PrimitiveType.Sphere, new Vector3(0f, 1.69f, -0.02f), new Vector3(0.26f, 0.2f, 0.27f));
+        var brazoI = Pivote("Hombro_izq", new Vector3(-0.28f, 1.46f, 0f));
+        var brazoD = Pivote("Hombro_der", new Vector3(0.28f, 1.46f, 0f));
+        var piernaI = Pivote("Cadera_izq", new Vector3(-0.11f, 0.9f, 0f));
+        var piernaD = Pivote("Cadera_der", new Vector3(0.11f, 0.9f, 0f));
+        foreach (var b in new[] { brazoI, brazoD })
+        {
+            Pieza(b, "Brazo", PrimitiveType.Cube, new Vector3(0f, -0.28f, 0f), new Vector3(0.12f, 0.56f, 0.14f));
+            Pieza(b, "Mano", PrimitiveType.Sphere, new Vector3(0f, -0.6f, 0f), new Vector3(0.1f, 0.11f, 0.1f));
+        }
+        foreach (var l in new[] { piernaI, piernaD })
+            Pieza(l, "Pierna", PrimitiveType.Cube, new Vector3(0f, -0.45f, 0f), new Vector3(0.17f, 0.9f, 0.19f));
+        partes = new[] { brazoI, brazoD, piernaI, piernaD };
+        return cuerpo;
     }
 
     // Prueba en batch: desde distintos lugares de cada piso, ¿hay ruta completa hasta el punto de encuentro?

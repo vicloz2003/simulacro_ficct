@@ -13,6 +13,11 @@ public class GestorSimulacion : MonoBehaviour
     [SerializeField] PantallaResultados pantalla;
     [SerializeField] GestorObjetivos objetivos;
     [SerializeField] RegistroPenalizaciones penalizaciones;
+    [SerializeField] GestorPersonas personas;            // agregado: resumen de evacuados y heridos
+
+    [Header("Objetivos")]
+    [SerializeField] int objetivoAlarma = 0;
+    [SerializeField] int objetivoZonaSegura = 1;
 
     [Header("Tiempo (segundos)")]
     [SerializeField] float tiempoLimite = 60f;   // si se acaba, la evacuación falla
@@ -69,12 +74,21 @@ public class GestorSimulacion : MonoBehaviour
     // La llama el pulsador de alarma.
     public void ActivarAlarma()
     {
+        ActivarAlarma(true);
+    }
+
+    // Agregado: si la alarma salta sola (porque nadie usó el pulsador), el objetivo no se cumple.
+    public void ActivarAlarma(bool porJugador)
+    {
         if (Estado != EstadoSimulacion.Normal)
         {
             return;
         }
         CambiarEstado(EstadoSimulacion.Emergencia);
-        objetivos.Cumplir(0);
+        if (porJugador)
+        {
+            objetivos.Cumplir(objetivoAlarma);
+        }
         alIniciarEmergencia.Invoke();
     }
 
@@ -85,7 +99,7 @@ public class GestorSimulacion : MonoBehaviour
         {
             return;
         }
-        objetivos.Cumplir(1);
+        objetivos.Cumplir(objetivoZonaSegura);
         if (tiempoEmergencia > tiempoIdeal)
         {
             penalizaciones.Agregar("Evacuación lenta", 10);
@@ -108,6 +122,7 @@ public class GestorSimulacion : MonoBehaviour
         string texto = motivo
             + "\n\nTiempo: " + tiempoEmergencia.ToString("0.0") + " s"
             + "\n" + objetivos.Resumen()
+            + (personas != null ? "\n" + personas.Resumen() : "")
             + "\nPuntaje: " + penalizaciones.Puntaje
             + "\n\n" + penalizaciones.Resumen();
         pantalla.MostrarResultado(exito, texto);

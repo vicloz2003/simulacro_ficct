@@ -112,6 +112,9 @@ public static class CapturaPlanta
         Foto(carpeta + "/caja_acceso.png", 1280, 720, new Vector3(17.5f, 1.7f, 27f), Quaternion.Euler(5f, -90f, 0f), false, 0f);
         Foto(carpeta + "/biblioteca_mesas.png", 1280, 720, new Vector3(1f, 2.2f, 50.3f), Quaternion.Euler(15f, 120f, 0f), false, 0f);
         Foto(carpeta + "/inicio_jugador.png", 1280, 720, new Vector3(11f, 10f, 27.1f), Quaternion.Euler(5f, -10f, 0f), false, 0f);
+        Foto(carpeta + "/personas_piso2.png", 1280, 720, new Vector3(11f, 10f, 27.1f), Quaternion.Euler(8f, 0f, 0f), false, 0f);
+        Foto(carpeta + "/personas_pb.png", 1280, 720, new Vector3(20.5f, 1.7f, 20f), Quaternion.Euler(5f, 0f, 0f), false, 0f);
+        Foto(carpeta + "/herida_piso2.png", 1280, 720, new Vector3(8f, 9.9f, 35f), Quaternion.Euler(25f, -140f, 0f), false, 0f);
         Foto(carpeta + "/emergencia_exterior.png", 1280, 720, new Vector3(-6f, 9f, 84f), Quaternion.Euler(15f, 140f, 0f), false, 0f);
         Foto(carpeta + "/emergencia_puerta.png", 1280, 720, new Vector3(9.4f, 9.6f, 67f), Quaternion.Euler(5f, 0f, 0f), false, 0f);
         Foto(carpeta + "/emergencia_descanso.png", 1280, 720, new Vector3(8.4f, 9.9f, 71f), Quaternion.Euler(25f, 90f, 0f), false, 0f);

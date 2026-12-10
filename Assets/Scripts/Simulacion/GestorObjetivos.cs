@@ -26,6 +26,17 @@ public class GestorObjetivos : MonoBehaviour
         Dibujar();
     }
 
+    // Agregado: cambia el texto de un objetivo (por ejemplo, para mostrar un contador).
+    public void CambiarTexto(int numero, string texto)
+    {
+        if (numero < 0 || numero >= objetivos.Length)
+        {
+            return;
+        }
+        objetivos[numero] = texto;
+        Dibujar();
+    }
+
     public string Resumen()
     {
         int hechos = 0;
