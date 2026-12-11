@@ -12,7 +12,7 @@ public class Fuego : MonoBehaviour
  
     [Header("Tamaño (agregado)")]
     [SerializeField] bool grande;                 // los grandes no se apagan con el extintor
-    [SerializeField] float resistencia = 2.5f;    // segundos de extintor para apagarlo
+    [SerializeField] float resistencia = 1.2f;    // segundos de extintor para apagarlo
     [SerializeField] float escalaInicial = 0.4f;
     [SerializeField] float escalaFinal = 1.2f;
     [SerializeField] float segundosCrecer = 15f;
@@ -78,7 +78,7 @@ public class Fuego : MonoBehaviour
             return false;
         }
         resistencia -= segundos;
-        transform.localScale *= 1f - 0.4f * segundos;   // se achica mientras lo apagan
+        transform.localScale *= 1f - 0.8f * segundos;   // se achica mientras lo apagan
         if (resistencia <= 0f)
         {
             encendido = false;

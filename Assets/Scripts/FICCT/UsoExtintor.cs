@@ -11,9 +11,9 @@ public class UsoExtintor : MonoBehaviour
     [SerializeField] GameObject modeloEnMano;
     [SerializeField] ParticleSystem chorro;
     [SerializeField] TMP_Text texto;              // carga y avisos
-    [SerializeField] float carga = 12f;          // segundos de chorro
-    [SerializeField] float alcance = 4.5f;
-    [SerializeField] float radio = 0.5f;
+    [SerializeField] float carga = 20f;          // segundos de chorro
+    [SerializeField] float alcance = 7f;
+    [SerializeField] float radio = 0.9f;
     [SerializeField] LayerMask paredes;          // lo que tapa el chorro
 
     bool equipado;
