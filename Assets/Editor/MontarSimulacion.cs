@@ -30,9 +30,9 @@ public static class MontarSimulacion
 
         // ---------- HUD (el panel va al final para que tape a los demás textos) ----------
         var indicacion = Texto(hud, "Indicacion", new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(700f, 50f), 30, TextAlignmentOptions.Center);
-        var textoObjetivos = Texto(hud, "Objetivos", new Vector2(0f, 1f), new Vector2(20f, -20f), new Vector2(520f, 220f), 24, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f));
+        var textoObjetivos = Texto(hud, "Objetivos", new Vector2(0f, 1f), new Vector2(20f, -80f), new Vector2(760f, 260f), 24, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f));
         var reloj = Texto(hud, "Reloj", new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(300f, 50f), 34, TextAlignmentOptions.Top, new Vector2(0.5f, 1f));
-        var humo = Texto(hud, "Humo", new Vector2(1f, 1f), new Vector2(-20f, -20f), new Vector2(300f, 50f), 26, TextAlignmentOptions.TopRight, new Vector2(1f, 1f));
+        var humo = Texto(hud, "Humo", new Vector2(1f, 1f), new Vector2(-20f, -20f), new Vector2(460f, 50f), 26, TextAlignmentOptions.TopRight, new Vector2(1f, 1f));
         humo.text = "";
         var panel = new GameObject("Panel", typeof(RectTransform), typeof(Image));
         panel.layer = 5;
@@ -40,8 +40,9 @@ public static class MontarSimulacion
         var rp = (RectTransform)panel.transform;
         rp.anchorMin = Vector2.zero; rp.anchorMax = Vector2.one; rp.offsetMin = rp.offsetMax = Vector2.zero;
         panel.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.8f);
-        var titulo = Texto(panel.transform, "Titulo", new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(1200f, 90f), 56, TextAlignmentOptions.Center);
-        var detalle = Texto(panel.transform, "Detalle", new Vector2(0.5f, 0.5f), new Vector2(0f, -60f), new Vector2(1100f, 420f), 28, TextAlignmentOptions.Top);
+        // título arriba y el detalle debajo, sin encimarse
+        var titulo = Texto(panel.transform, "Titulo", new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1600f, 100f), 64, TextAlignmentOptions.Center, new Vector2(0.5f, 1f));
+        var detalle = Texto(panel.transform, "Detalle", new Vector2(0.5f, 1f), new Vector2(0f, -240f), new Vector2(1500f, 760f), 32, TextAlignmentOptions.Top, new Vector2(0.5f, 1f));
 
         var hudIndicacion = hud.gameObject.AddComponent<IndicacionHUD>();
         Asignar(hudIndicacion, "texto", indicacion);
@@ -79,7 +80,7 @@ public static class MontarSimulacion
         so.ApplyModifiedPropertiesWithoutUndo();
         so = new SerializedObject(objetivos);
         var textos = so.FindProperty("objetivos");
-        string[] listaObjetivos = { "Activa la alarma con el pulsador", "Rescata a los heridos (0/3)", "Llega al punto de encuentro" };
+        string[] listaObjetivos = { "Activa la alarma con el pulsador", "Rescata a los heridos (0/3)", "Llega al punto de encuentro (plaza)" };
         textos.arraySize = listaObjetivos.Length;
         for (int i = 0; i < listaObjetivos.Length; i++) textos.GetArrayElementAtIndex(i).stringValue = listaObjetivos[i];
         so.ApplyModifiedPropertiesWithoutUndo();
@@ -160,9 +161,350 @@ public static class MontarSimulacion
         punto.position = PuntoEncuentro;
         var gestorPersonas = raiz.AddComponent<GestorPersonas>();
         Asignar(gestorPersonas, "objetivos", objetivos);
+        so = new SerializedObject(gestorPersonas);
+        so.FindProperty("pistaHeridos").stringValue = "Piso 2: aula junto al pulsador y baños del fondo. Piso 1: aula este";
+        so.ApplyModifiedPropertiesWithoutUndo();
         Asignar(gestor, "personas", gestorPersonas);
         UnityEventTools.AddPersistentListener(Evento(gestor), gestorPersonas.EvacuarTodas);
         Personas(raiz.transform, gestor, gestorPersonas, punto, nivelPiso, pisos);
+
+        // ---------- Emergencia: fuego, humo, derrumbe, señales, corte de luz y extintor ----------
+        Emergencia(raiz.transform, gestor, penalizaciones, objetivos, jugador, controlador, camara, hud, humo, luces, nivelPiso, pisos);
+
+        // texto de bienvenida
+        so = new SerializedObject(pantalla);
+        so.FindProperty("instrucciones").stringValue =
+            "Hay un incendio en la FICCT. Tienes 1 minuto desde la alarma para llegar al punto de encuentro en la plaza.\n"
+            + "Activa el pulsador del pasillo (E). Ayuda a los heridos (E) y guía a quien esté desorientado.\n"
+            + "Con el extintor (E para recogerlo, clic para usarlo) apagas fuegos chicos; los grandes no.\n"
+            + "En el humo agáchate (C): pierdes vida más lento. Si la escalera se derrumba, usa la de emergencia del fondo.";
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static void Emergencia(Transform raiz, GestorSimulacion gestor, RegistroPenalizaciones penalizaciones, GestorObjetivos objetivos,
+                           GameObject jugador, ControladorPrimeraPersona controlador, Camera camara, Transform hud, TMP_Text textoHumo,
+                           System.Collections.Generic.List<Light> lucesEmergencia, System.Func<int, float> nivelPiso, int pisos)
+    {
+        var contenedor = new GameObject("Emergencia_FICCT").transform;
+        contenedor.SetParent(raiz, false);
+        var salud = jugador.GetComponent<SaludJugador>();
+        Asignar(salud, "gestor", gestor);
+
+        // humo en el jugador: resta vida, menos agachado
+        var exposicion = jugador.AddComponent<ExposicionJugador>();
+        Asignar(exposicion, "gestor", gestor);
+        Asignar(exposicion, "penalizaciones", penalizaciones);
+        Asignar(exposicion, "texto", textoHumo);
+        Asignar(exposicion, "salud", salud);
+        Asignar(exposicion, "controlador", controlador);
+
+        // niebla de humo que se espesa poco a poco
+        var humoAmbiente = contenedor.gameObject.AddComponent<HumoAmbiente>();
+        var so = new SerializedObject(humoAmbiente);
+        so.FindProperty("densidadMaxima").floatValue = 0.02f;
+        so.FindProperty("segundosHastaMaximo").floatValue = 45f;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        // focos de fuego (prefab Fuego de la clase), cada uno con su caja de humo
+        var prefabFuego = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Fuego.prefab");
+        var focos = new System.Collections.Generic.List<Fuego>();
+        var tiempos = new System.Collections.Generic.List<float>();
+        void Foco(string nombre, Vector3 p, bool grande, float segundos)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefabFuego, contenedor);
+            go.name = nombre;
+            go.transform.position = p;
+            var humoZona = new GameObject("Humo_" + nombre);
+            humoZona.transform.SetParent(contenedor, false);
+            humoZona.transform.position = p + Vector3.up * 1.3f;
+            var caja = humoZona.AddComponent<BoxCollider>();
+            caja.isTrigger = true;
+            caja.size = grande ? new Vector3(7f, 2.6f, 7f) : new Vector3(4f, 2.6f, 4f);
+            var zr = humoZona.AddComponent<ZonaRiesgo>();
+            var sz = new SerializedObject(zr);
+            sz.FindProperty("danioPorSegundo").floatValue = grande ? 14f : 7f;
+            sz.ApplyModifiedPropertiesWithoutUndo();
+            var fuego = go.GetComponent<Fuego>();
+            var sf = new SerializedObject(fuego);
+            sf.FindProperty("grande").boolValue = grande;
+            sf.FindProperty("escalaInicial").floatValue = grande ? 1f : 0.4f;
+            sf.FindProperty("escalaFinal").floatValue = grande ? 2.6f : 1.1f;
+            sf.FindProperty("segundosCrecer").floatValue = grande ? 25f : 15f;
+            sf.FindProperty("zonaHumo").objectReferenceValue = humoZona;
+            sf.ApplyModifiedPropertiesWithoutUndo();
+            focos.Add(fuego);
+            tiempos.Add(segundos);
+        }
+        float y1 = nivelPiso(1), y2 = nivelPiso(2);
+        Foco("Fuego_pasillo_piso2", new Vector3(11f, y2, 42f), false, 0f);
+        Foco("Fuego_puerta_aula_piso2", new Vector3(9.9f, y2, 34.6f), false, 5f);   // tapa la puerta del aula del herido
+        Foco("Fuego_escalera_principal", new Vector3(0.4f, 2.15f, 19.2f), true, 8f);
+        Foco("Fuego_pasillo_piso1", new Vector3(11f, y1, 41f), true, 16f);
+        Foco("Fuego_fondo_piso2", new Vector3(11f, y2, 52f), false, 22f);
+        Foco("Fuego_aulas_piso1", new Vector3(11f, y1, 30f), false, 28f);
+        var propagacion = contenedor.gameObject.AddComponent<PropagacionFuego>();
+        so = new SerializedObject(propagacion);
+        var lf = so.FindProperty("focos"); var lt = so.FindProperty("segundosDesdeInicio");
+        lf.arraySize = focos.Count; lt.arraySize = tiempos.Count;
+        for (int i = 0; i < focos.Count; i++) { lf.GetArrayElementAtIndex(i).objectReferenceValue = focos[i]; lt.GetArrayElementAtIndex(i).floatValue = tiempos[i]; }
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        // derrumbe en el descanso de la escalera principal (entre planta baja y piso 1): escombros con NavMeshObstacle (carve)
+        var bloqueo = new GameObject("Derrumbe_escalera_principal");
+        bloqueo.transform.SetParent(contenedor, false);
+        var escombros = new GameObject("Escombros");
+        escombros.transform.SetParent(bloqueo.transform, false);
+        escombros.transform.position = new Vector3(1.5f, 2.15f + 0.8f, 21.6f);
+        var colEsc = escombros.AddComponent<BoxCollider>();
+        colEsc.size = new Vector3(6.4f, 1.6f, 7.9f);
+        var obstaculo = escombros.AddComponent<NavMeshObstacle>();
+        obstaculo.shape = NavMeshObstacleShape.Box;
+        obstaculo.size = colEsc.size;
+        obstaculo.carving = true;
+        var matEscombros = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materiales/Mat_Escombros.mat");
+        var azar = new System.Random(65);
+        for (int i = 0; i < 14; i++)
+        {
+            var bloque = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bloque.name = "Escombro";
+            Object.DestroyImmediate(bloque.GetComponent<Collider>());
+            bloque.transform.SetParent(escombros.transform, false);
+            bloque.transform.localPosition = new Vector3((float)azar.NextDouble() * 5.6f - 2.8f, (float)azar.NextDouble() * 0.9f - 0.5f, (float)azar.NextDouble() * 7f - 3.5f);
+            bloque.transform.localRotation = Quaternion.Euler(azar.Next(0, 40), azar.Next(0, 360), azar.Next(0, 40));
+            float t = 0.6f + (float)azar.NextDouble() * 1.2f;
+            bloque.transform.localScale = new Vector3(t * 1.4f, t * 0.6f, t);
+            bloque.GetComponent<Renderer>().sharedMaterial = matEscombros;
+        }
+        var componenteBloqueo = bloqueo.AddComponent<BloqueoRuta>();
+        so = new SerializedObject(componenteBloqueo);
+        var objs = so.FindProperty("objetosBloqueo");
+        objs.arraySize = 1;
+        objs.GetArrayElementAtIndex(0).objectReferenceValue = escombros;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        escombros.SetActive(false);   // oculto hasta el derrumbe (si quedara activo, su carve cortaría la escalera desde el inicio)
+
+        // letreros de salida con el Shader Graph SG_Senal (normal, emergencia, bloqueada)
+        var matSenal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materiales/Mat_SenalSG.mat");
+        var matPictograma = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materiales/Mat_Pictograma.mat");
+        var principales = new System.Collections.Generic.List<SenalEstado>();
+        var deEmergencia = new System.Collections.Generic.List<SenalEstado>();
+        SenalEstado Senal(string texto, Vector3 p, bool miraHaciaMenosZ, bool pictograma)
+        {
+            var go = new GameObject("Senal_" + texto.Replace(' ', '_'));
+            go.transform.SetParent(contenedor, false);
+            go.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, miraHaciaMenosZ ? 180f : 0f, 0f));
+            var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            panel.name = "Panel";
+            Object.DestroyImmediate(panel.GetComponent<Collider>());
+            panel.transform.SetParent(go.transform, false);
+            panel.transform.localScale = new Vector3(1.2f, 0.3f, 0.04f);
+            panel.GetComponent<Renderer>().sharedMaterial = matSenal;
+            var t = new GameObject("Texto", typeof(RectTransform)).AddComponent<TextMeshPro>();
+            t.transform.SetParent(go.transform, false);
+            t.transform.localPosition = new Vector3(0f, 0f, -0.03f);
+            ((RectTransform)t.transform).sizeDelta = new Vector2(1.12f, 0.26f);
+            t.font = TMP_Settings.defaultFontAsset;
+            t.enableAutoSizing = true; t.fontSizeMin = 0.3f; t.fontSizeMax = 2f;
+            t.alignment = TextAlignmentOptions.Center;
+            t.color = Color.white;
+            t.text = texto;
+            if (pictograma)
+            {
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                q.name = "Pictograma";
+                Object.DestroyImmediate(q.GetComponent<Collider>());
+                q.transform.SetParent(go.transform, false);
+                q.transform.localPosition = new Vector3(0f, -0.45f, -0.01f);
+                q.transform.localScale = new Vector3(0.55f, 0.55f, 1f);
+                q.GetComponent<Renderer>().sharedMaterial = matPictograma;
+            }
+            var senal = go.AddComponent<SenalEstado>();
+            var ss = new SerializedObject(senal);
+            ss.FindProperty("panel").objectReferenceValue = panel.GetComponent<Renderer>();
+            ss.FindProperty("texto").objectReferenceValue = t;
+            ss.FindProperty("empezarComoSalida").boolValue = true;
+            ss.FindProperty("textoSalida").stringValue = texto;
+            ss.ApplyModifiedPropertiesWithoutUndo();
+            return senal;
+        }
+        for (int k = 1; k <= pisos; k++)
+        {
+            float y = nivelPiso(k);
+            principales.Add(Senal("SALIDA ESCALERA", new Vector3(11f, y + 2.6f, 25.75f), true, false));
+            deEmergencia.Add(Senal("SALIDA DE EMERGENCIA", new Vector3(11f, y + 2.7f, 64.75f), false, true));
+            deEmergencia.Add(Senal("SALIDA", new Vector3(9.4f, y + 2.45f, 69.6f), false, false));
+        }
+        deEmergencia.Add(Senal("SALIDA", new Vector3(11f, 2.7f, 4.3f), true, true));          // entrada principal
+        var plaza = Senal("SALIDA A LA PLAZA", new Vector3(1.2f, 2.7f, 63f), false, true);
+        plaza.transform.rotation = Quaternion.Euler(0f, -90f, 0f);   // la ve quien viene por el pasillo trasero hacia la plaza
+        deEmergencia.Add(plaza);
+        // placas con el número de piso: en la pared de la escalera principal, junto a las puertas de vidrio,
+        // y afuera junto a cada puerta de la escalera de emergencia
+        var matPlaca = MaterialSimple("Mat_PlacaPiso", new Color(0.12f, 0.2f, 0.4f));
+        void PlacaPiso(string texto, Vector3 p, float giro)
+        {
+            var go = new GameObject("Placa_" + texto.Replace(' ', '_'));
+            go.transform.SetParent(contenedor, false);
+            go.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, giro, 0f));
+            var fondo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(fondo.GetComponent<Collider>());
+            fondo.transform.SetParent(go.transform, false);
+            fondo.transform.localScale = new Vector3(1.1f, 0.45f, 0.03f);
+            fondo.GetComponent<Renderer>().sharedMaterial = matPlaca;
+            var t = new GameObject("Texto", typeof(RectTransform)).AddComponent<TextMeshPro>();
+            t.transform.SetParent(go.transform, false);
+            t.transform.localPosition = new Vector3(0f, 0f, -0.02f);
+            ((RectTransform)t.transform).sizeDelta = new Vector2(1f, 0.38f);
+            t.font = TMP_Settings.defaultFontAsset;
+            t.enableAutoSizing = true; t.fontSizeMin = 0.3f; t.fontSizeMax = 3f;
+            t.alignment = TextAlignmentOptions.Center;
+            t.color = Color.white;
+            t.text = texto;
+        }
+        PlacaPiso("PLANTA BAJA", new Vector3(4.5f, 2f, 25.47f), 0f);
+        for (int k = 1; k <= pisos; k++)
+        {
+            float y = nivelPiso(k);
+            PlacaPiso("PISO " + k, new Vector3(8.35f, y + 1.9f, 25.47f), 0f);           // la ve quien sube por la escalera
+            PlacaPiso("PISO " + k, new Vector3(10.9f, y + 1.7f, 70.0f), 180f);         // escalera de emergencia, junto a la puerta
+        }
+
+        // placa del laboratorio (piso 4, primera aula del lado este)
+        {
+            var placa = new GameObject("Placa_laboratorio", typeof(RectTransform)).AddComponent<TextMeshPro>();
+            placa.transform.SetParent(contenedor, false);
+            placa.transform.SetPositionAndRotation(new Vector3(12.85f, nivelPiso(4) + 2.35f, 34f), Quaternion.Euler(0f, 90f, 0f));
+            ((RectTransform)placa.transform).sizeDelta = new Vector2(1.6f, 0.3f);
+            placa.font = TMP_Settings.defaultFontAsset;
+            placa.enableAutoSizing = true; placa.fontSizeMin = 0.3f; placa.fontSizeMax = 2f;
+            placa.alignment = TextAlignmentOptions.Center;
+            placa.color = new Color(0.1f, 0.2f, 0.45f);
+            placa.text = "LABORATORIO DE COMPUTACIÓN";
+        }
+
+        // corte de luz: todas las luces del edificio menos las de emergencia, el sol y las del fuego
+        var corte = contenedor.gameObject.AddComponent<CorteLuces>();
+        var normales = Object.FindObjectsByType<Light>(FindObjectsInactive.Include)
+            .Where(l => l.type != LightType.Directional && !lucesEmergencia.Contains(l) && l.GetComponentInParent<Fuego>(true) == null && l.transform.root.name != "Jugador")
+            .ToArray();
+        var focosTecho = Object.FindObjectsByType<MeshRenderer>()
+            .Where(r => r.sharedMaterial != null && r.sharedMaterial.name == "Mat_Foco").ToArray();
+        so = new SerializedObject(corte);
+        var ln = so.FindProperty("lucesNormales"); ln.arraySize = normales.Length;
+        for (int i = 0; i < normales.Length; i++) ln.GetArrayElementAtIndex(i).objectReferenceValue = normales[i];
+        var lr = so.FindProperty("focos"); lr.arraySize = focosTecho.Length;
+        for (int i = 0; i < focosTecho.Length; i++) lr.GetArrayElementAtIndex(i).objectReferenceValue = focosTecho[i];
+        so.FindProperty("focoApagado").objectReferenceValue = MaterialSimple("Mat_FocoApagado", new Color(0.35f, 0.35f, 0.37f));
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Debug.Log("FICCT: corte de luz con " + normales.Length + " luces y " + focosTecho.Length + " focos");
+
+        // guion del incendio
+        var secuencia = contenedor.gameObject.AddComponent<SecuenciaEmergencia>();
+        Asignar(secuencia, "gestor", gestor);
+        Asignar(secuencia, "fuego", propagacion);
+        Asignar(secuencia, "humo", humoAmbiente);
+        Asignar(secuencia, "derrumbe", componenteBloqueo);
+        var aviso = Texto(hud, "Aviso", new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(1500f, 140f), 40, TextAlignmentOptions.Center);
+        aviso.color = new Color(1f, 0.85f, 0.2f);
+        aviso.text = "";
+        aviso.transform.SetSiblingIndex(hud.Find("Panel").GetSiblingIndex());
+        Asignar(secuencia, "aviso", aviso);
+        so = new SerializedObject(secuencia);
+        var sp = so.FindProperty("senalesRutaPrincipal"); sp.arraySize = principales.Count;
+        for (int i = 0; i < principales.Count; i++) sp.GetArrayElementAtIndex(i).objectReferenceValue = principales[i];
+        var se = so.FindProperty("senalesEmergencia"); se.arraySize = deEmergencia.Count;
+        for (int i = 0; i < deEmergencia.Count; i++) se.GetArrayElementAtIndex(i).objectReferenceValue = deEmergencia[i];
+        so.ApplyModifiedPropertiesWithoutUndo();
+        UnityEventTools.AddPersistentListener(Evento(gestor), corte.Cortar);
+        UnityEventTools.AddPersistentListener(Evento(gestor), secuencia.SenalesEnEmergencia);
+
+        // extintor en la pared este del pasillo del piso 2, frente al pulsador
+        var matRojo = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materiales/Mat_Alarma.mat");
+        var matNegro = MaterialSimple("Mat_ExtintorNegro", new Color(0.08f, 0.08f, 0.08f));
+        var extintor = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        extintor.name = "Extintor";
+        extintor.layer = CapaInteractuable;
+        extintor.transform.SetParent(contenedor, false);
+        extintor.transform.position = new Vector3(12.72f, y2 + 0.85f, 29f);
+        extintor.transform.localScale = new Vector3(0.18f, 0.28f, 0.18f);
+        extintor.GetComponent<Renderer>().sharedMaterial = matRojo;
+        var boquilla = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(boquilla.GetComponent<Collider>());
+        boquilla.transform.SetParent(extintor.transform, false);
+        boquilla.transform.localPosition = new Vector3(0f, 1.15f, 0f);
+        boquilla.transform.localScale = new Vector3(0.5f, 0.3f, 0.5f);
+        boquilla.GetComponent<Renderer>().sharedMaterial = matNegro;
+        var componenteExtintor = extintor.AddComponent<Extintor>();
+        so = new SerializedObject(componenteExtintor);
+        so.FindProperty("textoIndicacion").stringValue = "E: Recoger extintor";
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        // extintor en la mano (hijo de la cámara) con el chorro de partículas
+        var enMano = new GameObject("Extintor_en_mano");
+        enMano.transform.SetParent(camara.transform, false);
+        enMano.transform.localPosition = new Vector3(0.32f, -0.38f, 0.55f);
+        var cuerpo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Object.DestroyImmediate(cuerpo.GetComponent<Collider>());
+        cuerpo.transform.SetParent(enMano.transform, false);
+        cuerpo.transform.localScale = new Vector3(0.14f, 0.22f, 0.14f);
+        cuerpo.GetComponent<Renderer>().sharedMaterial = matRojo;
+        var manguera = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(manguera.GetComponent<Collider>());
+        manguera.transform.SetParent(enMano.transform, false);
+        manguera.transform.localPosition = new Vector3(-0.04f, 0.2f, 0.18f);
+        manguera.transform.localScale = new Vector3(0.04f, 0.04f, 0.3f);
+        manguera.GetComponent<Renderer>().sharedMaterial = matNegro;
+        var chorroGo = new GameObject("Chorro");
+        chorroGo.transform.SetParent(enMano.transform, false);
+        chorroGo.transform.localPosition = new Vector3(-0.04f, 0.2f, 0.34f);
+        var chorro = chorroGo.AddComponent<ParticleSystem>();
+        chorro.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var principal = chorro.main;
+        principal.playOnAwake = false;
+        principal.loop = true;
+        principal.startLifetime = 0.5f;
+        principal.startSpeed = 9f;
+        principal.startSize = new ParticleSystem.MinMaxCurve(0.15f, 0.35f);
+        principal.startColor = new Color(1f, 1f, 1f, 0.6f);
+        principal.simulationSpace = ParticleSystemSimulationSpace.World;
+        principal.maxParticles = 400;
+        var emision = chorro.emission; emision.rateOverTime = 120f;
+        var forma = chorro.shape; forma.shapeType = ParticleSystemShapeType.Cone; forma.angle = 10f; forma.radius = 0.02f;
+        var tam = chorro.sizeOverLifetime; tam.enabled = true; tam.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.5f, 1f, 2.5f));
+        var colorVida = chorro.colorOverLifetime; colorVida.enabled = true;
+        var grad = new Gradient();
+        grad.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                     new[] { new GradientAlphaKey(0.7f, 0f), new GradientAlphaKey(0f, 1f) });
+        colorVida.color = grad;
+        chorroGo.GetComponent<ParticleSystemRenderer>().sharedMaterial =
+            AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/ParticlesUnlit.mat");
+
+        var textoExtintor = Texto(hud, "Extintor", new Vector2(1f, 0f), new Vector2(-20f, 20f), new Vector2(520f, 50f), 26, TextAlignmentOptions.BottomRight, new Vector2(1f, 0f));
+        textoExtintor.transform.SetSiblingIndex(hud.Find("Panel").GetSiblingIndex());   // debajo del panel de resultados
+        var uso = jugador.AddComponent<UsoExtintor>();
+        Asignar(uso, "camara", camara);
+        Asignar(uso, "accionUsar", Accion("Player/Attack"));
+        Asignar(uso, "modeloEnMano", enMano);
+        Asignar(uso, "chorro", chorro);
+        Asignar(uso, "texto", textoExtintor);
+        so = new SerializedObject(uso);
+        so.FindProperty("paredes").intValue = (1 << 0) | (1 << 6);
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Asignar(componenteExtintor, "uso", uso);
+        enMano.SetActive(false);   // aparece al recoger el extintor
+    }
+
+    static Material MaterialSimple(string nombre, Color color)
+    {
+        string ruta = "Assets/Materiales/FICCT/" + nombre + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+        if (m == null)
+        {
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(m, ruta);
+        }
+        m.SetColor("_BaseColor", color);
+        return m;
     }
 
     // Puntos de rutina de cada piso (pasillo y aulas) y las 22 personas repartidas en ellos.
@@ -291,6 +633,22 @@ public static class MontarSimulacion
             so.FindProperty("gestor").objectReferenceValue = gestor;
             so.FindProperty("personas").objectReferenceValue = gestorPersonas;
             so.FindProperty("textoIndicacion").stringValue = "";
+            if (tipo != PersonaFICCT.Tipo.Normal)
+            {
+                // cartel sobre la cabeza para encontrarla
+                var cartel = new GameObject("Cartel_ayuda", typeof(RectTransform)).AddComponent<TextMeshPro>();
+                cartel.transform.SetParent(go.transform, false);
+                cartel.transform.localPosition = Vector3.up * (tipo == PersonaFICCT.Tipo.Herida ? 1.5f : 2.15f);
+                ((RectTransform)cartel.transform).sizeDelta = new Vector2(2f, 0.4f);
+                cartel.font = TMP_Settings.defaultFontAsset;
+                cartel.fontSize = 3f;
+                cartel.alignment = TextAlignmentOptions.Center;
+                cartel.color = new Color(1f, 0.85f, 0.1f);
+                cartel.outlineWidth = 0.2f; cartel.outlineColor = Color.black;
+                cartel.text = tipo == PersonaFICCT.Tipo.Herida ? "¡AYUDA!" : "¿Por dónde salgo?";
+                cartel.gameObject.SetActive(false);
+                so.FindProperty("cartelAyuda").objectReferenceValue = cartel.gameObject;
+            }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -379,6 +737,17 @@ public static class MontarSimulacion
         };
         NavMesh.SamplePosition(PuntoEncuentro, out var destino, 3f, NavMesh.AllAreas);
         var ruta = new NavMeshPath();
+        Probar(lugares, destino.position, ruta, "");
+
+        // con el derrumbe: se hornea un NavMesh temporal con los escombros (sin guardar) y se repite la prueba
+        var escombros = GameObject.Find("Derrumbe_escalera_principal").transform.Find("Escombros").gameObject;
+        escombros.SetActive(true);
+        Object.FindAnyObjectByType<Unity.AI.Navigation.NavMeshSurface>().BuildNavMesh();
+        Probar(lugares, destino.position, ruta, " (con derrumbe)");
+    }
+
+    static void Probar((string, Vector3)[] lugares, Vector3 destino, NavMeshPath ruta, string sufijo)
+    {
         foreach (var (nombre, p) in lugares)
         {
             if (!NavMesh.SamplePosition(p + Vector3.up * 0.2f, out var origen, 2f, NavMesh.AllAreas))
@@ -386,10 +755,11 @@ public static class MontarSimulacion
                 Debug.Log("FICCT ruta: " + nombre + " -> SIN NAVMESH en " + p);
                 continue;
             }
-            NavMesh.CalculatePath(origen.position, destino.position, NavMesh.AllAreas, ruta);
+            NavMesh.CalculatePath(origen.position, destino, NavMesh.AllAreas, ruta);
             float largo = 0f;
             for (int i = 1; i < ruta.corners.Length; i++) largo += Vector3.Distance(ruta.corners[i - 1], ruta.corners[i]);
-            Debug.Log("FICCT ruta: " + nombre + " -> " + ruta.status + ", " + largo.ToString("0") + " m");
+            bool porEmergencia = ruta.corners.Any(c => c.z > 69.9f);
+            Debug.Log("FICCT ruta" + sufijo + ": " + nombre + " -> " + ruta.status + ", " + largo.ToString("0") + " m" + (porEmergencia ? ", por la escalera de emergencia" : ""));
         }
     }
 

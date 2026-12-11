@@ -115,6 +115,13 @@ public static class CapturaPlanta
         Foto(carpeta + "/personas_piso2.png", 1280, 720, new Vector3(11f, 10f, 27.1f), Quaternion.Euler(8f, 0f, 0f), false, 0f);
         Foto(carpeta + "/personas_pb.png", 1280, 720, new Vector3(20.5f, 1.7f, 20f), Quaternion.Euler(5f, 0f, 0f), false, 0f);
         Foto(carpeta + "/herida_piso2.png", 1280, 720, new Vector3(8f, 9.9f, 35f), Quaternion.Euler(25f, -140f, 0f), false, 0f);
+        Foto(carpeta + "/senal_emergencia.png", 1280, 720, new Vector3(11f, 10f, 56f), Quaternion.Euler(-3f, 0f, 0f), false, 0f);
+        Foto(carpeta + "/senal_escalera.png", 1280, 720, new Vector3(11f, 10f, 31f), Quaternion.Euler(-3f, 180f, 0f), false, 0f);
+        Foto(carpeta + "/laboratorio.png", 1280, 720, new Vector3(14.5f, 18.3f, 35.5f), Quaternion.Euler(25f, 150f, 0f), false, 0f);
+        Foto(carpeta + "/extintor.png", 1280, 720, new Vector3(10.5f, 10f, 27.5f), Quaternion.Euler(15f, 50f, 0f), false, 0f);
+        Foto(carpeta + "/placa_piso2.png", 1280, 720, new Vector3(5f, 10f, 20f), Quaternion.Euler(0f, 20f, 0f), false, 0f);
+        Foto(carpeta + "/placa_piso1.png", 1280, 720, new Vector3(5f, 6f, 20f), Quaternion.Euler(0f, 20f, 0f), false, 0f);
+        Foto(carpeta + "/placa_pb.png", 1280, 720, new Vector3(5f, 1.7f, 19f), Quaternion.Euler(0f, 0f, 0f), false, 0f);
         Foto(carpeta + "/emergencia_exterior.png", 1280, 720, new Vector3(-6f, 9f, 84f), Quaternion.Euler(15f, 140f, 0f), false, 0f);
         Foto(carpeta + "/emergencia_puerta.png", 1280, 720, new Vector3(9.4f, 9.6f, 67f), Quaternion.Euler(5f, 0f, 0f), false, 0f);
         Foto(carpeta + "/emergencia_descanso.png", 1280, 720, new Vector3(8.4f, 9.9f, 71f), Quaternion.Euler(25f, 90f, 0f), false, 0f);

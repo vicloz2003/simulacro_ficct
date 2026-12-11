@@ -121,7 +121,8 @@ public static class GeneradorFICCT
         if (viejo != null) Object.DestroyImmediate(viejo);
 
         // La emergencia del docente queda apagada hasta armar la propia.
-        foreach (var n in new[] { "Emergencia", "GestorEmergencia", "LucesAlarma", "HumoAmbiente", "LlamasEnVista" })
+        // (LlamasEnVista se queda: SaludJugador la usa cuando el jugador se quema)
+        foreach (var n in new[] { "Emergencia", "GestorEmergencia", "LucesAlarma", "HumoAmbiente" })
         {
             var go = GameObject.Find(n);
             if (go != null) go.SetActive(false);
@@ -503,7 +504,7 @@ public static class GeneradorFICCT
     // Aula como en la foto: la pizarra va al fondo, en la pared opuesta a la puerta (nunca al entrar).
     // Mirando a la pizarra: pantalla de proyección a la izquierda y pizarra a la derecha;
     // tres columnas de mesas blancas para tres, con sillas azules, mesa del docente y cortinas azules.
-    static void MobiliarioAula(Transform padre, int k, bool oeste, float za, float zb, bool frenteAlto)
+    static void MobiliarioAula(Transform padre, int k, bool oeste, float za, float zb, bool frenteAlto, bool laboratorio = false)
     {
         const float AnchoPuerta = 1.6f;
         var raiz = new GameObject("Aula_mobiliario").transform;
@@ -542,7 +543,16 @@ public static class GeneradorFICCT
                 if (c == 2 && v + 0.8f > vPuerta) continue;
                 Mesa(raiz, P(u, 0f, v), AnchoMesa, FondoMesa, true);
                 for (int a = -1; a <= 1; a++)
+                {
                     Silla(raiz, P(u + a * 0.6f * sx, 0f, v + 0.5f), sz);
+                    if (laboratorio)
+                    {
+                        // laboratorio de computación: monitor, pie y teclado en cada puesto
+                        Caja(raiz, "Monitor", P(u + a * 0.6f * sx, 0.99f, v - 0.12f), new Vector3(0.48f, 0.3f, 0.03f), matNegro, 1f, false);
+                        Caja(raiz, "Monitor_pie", P(u + a * 0.6f * sx, 0.8f, v - 0.12f), new Vector3(0.06f, 0.1f, 0.06f), matNegro, 1f, false);
+                        Caja(raiz, "Teclado", P(u + a * 0.6f * sx, 0.765f, v + 0.08f), new Vector3(0.4f, 0.02f, 0.13f), matNegro, 1f, false);
+                    }
+                }
             }
 
         // focos cuadrados empotrados en el techo (2 x 3) y una luz por aula
@@ -874,7 +884,8 @@ public static class GeneradorFICCT
             Fachada(haciaAula < 0 ? Grosor / 2f : AnchoEdificio - Grosor / 2f, z0, tramos, haciaAula);
             // mobiliario: las tres aulas iguales siempre; la chica del fondo solo en el piso 1 (arriba se usa para otra cosa)
             // la pizarra va siempre en la pared opuesta a la puerta: aulas 1 y 3 tienen la puerta al lado de mayor z
-            for (int i = 0; i < 3; i++) MobiliarioAula(raiz, k, haciaAula < 0, z0 + i * L, z0 + (i + 1) * L, i == 1);
+            // en el piso 4, la primera aula del este es el laboratorio de computación
+            for (int i = 0; i < 3; i++) MobiliarioAula(raiz, k, haciaAula < 0, z0 + i * L, z0 + (i + 1) * L, i == 1, k == 4 && haciaAula > 0 && i == 0);
             if (k == 1 && !conDescanso) MobiliarioAula(raiz, k, haciaAula < 0, ZFondo, fin, true);
             if (conDescanso)
             {
