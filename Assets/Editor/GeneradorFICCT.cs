@@ -386,17 +386,14 @@ public static class GeneradorFICCT
         MuroHuecos(padre, a, b, yAz - 0.3f, y1, new Vector4(tp, 1f, 0f, 0.3f + AlturaPuerta));
         PuertaMadera(padre, a, b, tp, 1f, yAz);
         Caja(padre, "Caseta_techo", new Vector3(W / 2f, y1 + 0.1f, (ZS + ZC) / 2f), new Vector3(W + Grosor, 0.2f, ZC - ZS + Grosor), matYeso, 2f);
-        // la azotea plana es solo esta franja alrededor de la caseta y del cuarto de máquinas; el resto es tejado rojizo
-        const float hp = 1.1f, ZA = ZT, ZB2 = 31f;
-        float yp = yAz + hp / 2f;
-        Caja(padre, "Parapeto", new Vector3(AnchoEdificio / 2f, yp, ZA), new Vector3(AnchoEdificio, hp, Grosor), matYeso, 2f);
-        Caja(padre, "Parapeto", new Vector3(AnchoEdificio / 2f, yp, ZB2), new Vector3(AnchoEdificio, hp, Grosor), matYeso, 2f);
-        Caja(padre, "Parapeto", new Vector3(AnchoEdificio - Grosor / 2f, yp, (ZA + ZB2) / 2f), new Vector3(Grosor, hp, ZB2 - ZA), matYeso, 2f);
-        Caja(padre, "Parapeto", new Vector3(Grosor / 2f, yp, (ZA + ZS) / 2f), new Vector3(Grosor, hp, ZS - ZA), matYeso, 2f);
-        Caja(padre, "Parapeto", new Vector3(Grosor / 2f, yp, (ZC + ZB2) / 2f), new Vector3(Grosor, hp, ZB2 - ZC), matYeso, 2f);
-        // tejado en rampa delante y detrás de la azotea; detrás cubre también los baños
-        Tejado(padre, yAz, 0f, ZA);                         // rampa del frente, sube hacia la azotea
-        Tejado(padre, yAz, LargoEdificio + 4.85f, ZB2);     // rampa de atrás (también sobre los baños), sube hacia la azotea
+        // techo plano en todo el edificio (incluido el anexo de los baños), con parapeto en el borde
+        const float hp = 1.1f;
+        float yp = yAz + hp / 2f, zFin = LargoEdificio + 4.75f + Grosor;
+        Caja(padre, "Parapeto", new Vector3(AnchoEdificio / 2f, yp, Grosor / 2f), new Vector3(AnchoEdificio, hp, Grosor), matYeso, 2f);
+        Caja(padre, "Parapeto", new Vector3(AnchoEdificio / 2f, yp, zFin - Grosor / 2f), new Vector3(AnchoEdificio, hp, Grosor), matYeso, 2f);
+        Caja(padre, "Parapeto", new Vector3(AnchoEdificio - Grosor / 2f, yp, zFin / 2f), new Vector3(Grosor, hp, zFin), matYeso, 2f);
+        Caja(padre, "Parapeto", new Vector3(Grosor / 2f, yp, ZS / 2f), new Vector3(Grosor, hp, ZS), matYeso, 2f);
+        Caja(padre, "Parapeto", new Vector3(Grosor / 2f, yp, (ZC + zFin) / 2f), new Vector3(Grosor, hp, zFin - ZC), matYeso, 2f);
     }
 
     // Tejado en rampa (de una sola caída): sube desde el borde bajo zBaja hasta zAlta, junto a la azotea.
@@ -1876,6 +1873,10 @@ public static class GeneradorFICCT
         // Ladrillo de la plaza (oeste y frente izquierdo) y alfombra verde de la entrada
         Caja(raiz, "Ladrillo_plaza", new Vector3(-7f, -0.1f, LargoEdificio / 2f - 4f), new Vector3(14f, 0.1f, LargoEdificio + 8f), matLadrillo, 1f);
         Caja(raiz, "Ladrillo_frente", new Vector3(W / 2f, -0.1f, -4f), new Vector3(W, 0.1f, 8f), matLadrillo, 1f);
+        // lado del estacionamiento: franja de 6 m a lo largo de la fachada este y el resto del frente hasta esa esquina
+        const float anchoVereda = 6f;
+        Caja(raiz, "Ladrillo_estacionamiento", new Vector3(AnchoEdificio + anchoVereda / 2f, -0.1f, (LargoEdificio + 4.85f) / 2f), new Vector3(anchoVereda, 0.1f, LargoEdificio + 4.85f), matLadrillo, 1f);
+        Caja(raiz, "Ladrillo_frente_estacionamiento", new Vector3((W + AnchoEdificio + anchoVereda) / 2f, -0.11f, -4f), new Vector3(AnchoEdificio + anchoVereda - W, 0.1f, 8f), matLadrillo, 1f);
         Caja(raiz, "Alfombra_verde", new Vector3((W + H) / 2f, -0.04f, -2f), new Vector3(H - W, 0.08f, 4f), matAlfombra, 1f);
     }
 
