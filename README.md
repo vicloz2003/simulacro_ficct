@@ -12,12 +12,8 @@ Segundo parcial: simulacro de incendio en primera persona dentro de la FICCT (UA
 |---|---|
 | ![Frente desde la plaza](Capturas/exterior_frente_plaza.jpg) | ![Frente desde el estacionamiento](Capturas/exterior_frente_estacionamiento.jpg) |
 | Frente, desde la plaza | Frente, desde el estacionamiento |
-| ![Lado de la plaza](Capturas/exterior_lado_plaza.jpg) | ![Lado del estacionamiento](Capturas/exterior_lado_estacionamiento.jpg) |
-| Lado de la plaza | Lado del estacionamiento |
-
-![Fondo con la escalera de emergencia](Capturas/exterior_atras.jpg)
-
-Fondo del edificio con la escalera de emergencia exterior (pisos 1 a 4).
+| ![Lado de la plaza](Capturas/exterior_lado_plaza.jpg) | ![Fondo con la escalera de emergencia](Capturas/exterior_atras.jpg) |
+| Lado de la plaza | Fondo, con la escalera de emergencia exterior |
 
 ## Controles
 
@@ -34,6 +30,8 @@ Fondo del edificio con la escalera de emergencia exterior (pisos 1 a 4).
 | Esc | Salir (en el ejecutable) |
 
 ## Cómo se juega
+
+![Fuego en el pasillo del piso 2, con las luces de emergencia y el extintor en la mano](Capturas/juego_fuego.jpg)
 
 El jugador empieza en el pasillo de aulas del piso 2. A los 8 segundos empieza el fuego en ese pasillo y se propaga a otras zonas. Desde que suena la alarma hay **1 minuto** para llegar al punto de encuentro (zona verde en la plaza, al oeste del edificio).
 

@@ -146,11 +146,65 @@ public static class CapturaPlanta
         Foto(carpeta + "/exterior_frente_plaza.jpg", 1920, 1080, new Vector3(-24f, 9f, -24f), Quaternion.Euler(8f, 42f, 0f), false, 0f);
         Foto(carpeta + "/exterior_frente_estacionamiento.jpg", 1920, 1080, new Vector3(46f, 9f, -24f), Quaternion.Euler(8f, -42f, 0f), false, 0f);
         Foto(carpeta + "/exterior_lado_plaza.jpg", 1920, 1080, new Vector3(-62f, 11f, 35f), Quaternion.Euler(5f, 90f, 0f), false, 0f);
-        Foto(carpeta + "/exterior_lado_estacionamiento.jpg", 1920, 1080, new Vector3(84f, 11f, 35f), Quaternion.Euler(5f, -90f, 0f), false, 0f);
         Foto(carpeta + "/exterior_aereo.jpg", 1920, 1080, new Vector3(-38f, 48f, -30f), Quaternion.Euler(33f, 42f, 0f), false, 0f);
         Foto(carpeta + "/exterior_atras.jpg", 1920, 1080, new Vector3(-14f, 10f, 100f), Quaternion.Euler(6f, 150f, 0f), false, 0f);
         campoVision = 65f;
         Debug.Log("FICCT: fotos exteriores en " + carpeta);
+    }
+
+    // Toma desde los ojos del jugador en el pasillo del piso 2, con la emergencia en marcha:
+    // fuegos encendidos, luces normales cortadas, luces rojas, letreros en verde y extintor en la mano
+    public static void CapturarJuego()
+    {
+        string carpeta = System.Environment.GetEnvironmentVariable("CAPTURA_DIR");
+        if (string.IsNullOrEmpty(carpeta)) carpeta = System.IO.Path.GetFullPath("Capturas");
+        EditorSceneManager.OpenScene("Assets/Scenes/FICCT_PlantaBaja.unity");
+        var jugador = Object.FindFirstObjectByType<ControladorPrimeraPersona>();
+        var camara = jugador.GetComponentInChildren<Camera>();
+        Object.FindFirstObjectByType<CorteLuces>().Cortar();
+        Object.FindFirstObjectByType<ControladorIluminacion>().ActivarEmergencia();
+        foreach (var senal in Object.FindObjectsByType<SenalEstado>(FindObjectsSortMode.None))
+        {
+            var panel = new SerializedObject(senal).FindProperty("panel").objectReferenceValue as Renderer;
+            if (panel == null) continue;
+            var bloque = new MaterialPropertyBlock();
+            bloque.SetColor("_ColorBase", new Color(0.1f, 0.7f, 0.25f));
+            bloque.SetFloat("_Pulso", 0f);
+            panel.SetPropertyBlock(bloque);
+        }
+        foreach (var f in Object.FindObjectsByType<Fuego>(FindObjectsSortMode.None))
+        {
+            bool visible = f.name == "Fuego_pasillo_piso2" || f.name == "Fuego_puerta_aula_piso2";
+            foreach (var ps in f.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (visible) ps.Simulate(3f, true, true); else ps.Clear();
+            }
+            foreach (var l in f.GetComponentsInChildren<Light>(true)) l.enabled = visible;
+        }
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(0.25f, 0.22f, 0.2f);
+        RenderSettings.fogDensity = 0.03f;
+        var mano = camara.transform.Find("Extintor_en_mano");
+        if (mano != null)
+        {
+            mano.gameObject.SetActive(true);
+            foreach (var ps in mano.GetComponentsInChildren<ParticleSystem>(true)) ps.Simulate(1.2f, true, true);
+        }
+        {
+            jugador.transform.rotation = Quaternion.identity;
+            camara.transform.localRotation = Quaternion.Euler(4f, 0f, 0f);
+            camara.targetTexture = new RenderTexture(1920, 1080, 24) { antiAliasing = 4 };
+            camara.enabled = true;
+            camara.Render();
+            RenderTexture.active = camara.targetTexture;
+            var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+            tex.Apply();
+            System.IO.File.WriteAllBytes(carpeta + "/juego_fuego.jpg", tex.EncodeToJPG(88));
+            RenderTexture.active = null;
+        }
+        Debug.Log("FICCT: tomas del juego en " + carpeta);
     }
 
     static float campoVision = 65f;
