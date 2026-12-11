@@ -9,6 +9,8 @@ public class SenalEstado : MonoBehaviour
     [SerializeField] TMP_Text texto;
     [SerializeField] Color colorCerrada = new Color(0.85f, 0.1f, 0.1f);
     [SerializeField] Color colorLibre = new Color(0.1f, 0.7f, 0.25f);
+    [SerializeField] bool empezarComoSalida;          // agregado: letrero de salida (normal / emergencia / bloqueada)
+    [SerializeField] string textoSalida = "SALIDA";
 
     static readonly int idColor = Shader.PropertyToID("_ColorBase");
     static readonly int idPulso = Shader.PropertyToID("_Pulso");
@@ -17,7 +19,30 @@ public class SenalEstado : MonoBehaviour
     void Awake()
     {
         bloque = new MaterialPropertyBlock();
-        MostrarCerrada();
+        if (empezarComoSalida)
+        {
+            MostrarNormal();
+        }
+        else
+        {
+            MostrarCerrada();
+        }
+    }
+
+    // Agregado: los tres estados de un letrero de salida.
+    public void MostrarNormal()
+    {
+        Aplicar(colorLibre, 0f, textoSalida);
+    }
+
+    public void MostrarEmergencia()
+    {
+        Aplicar(colorLibre, 1f, textoSalida);
+    }
+
+    public void MostrarBloqueada()
+    {
+        Aplicar(colorCerrada, 1f, "SALIDA BLOQUEADA");
     }
 
     public void MostrarCerrada()

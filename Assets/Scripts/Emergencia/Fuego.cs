@@ -10,6 +10,14 @@ public class Fuego : MonoBehaviour
     [SerializeField] Light luz;
     [SerializeField] AudioSource sonido;
  
+    [Header("Tamaño (agregado)")]
+    [SerializeField] bool grande;                 // los grandes no se apagan con el extintor
+    [SerializeField] float resistencia = 2.5f;    // segundos de extintor para apagarlo
+    [SerializeField] float escalaInicial = 0.4f;
+    [SerializeField] float escalaFinal = 1.2f;
+    [SerializeField] float segundosCrecer = 15f;
+    [SerializeField] GameObject zonaHumo;         // caja con ZonaRiesgo; aparece con el fuego
+
     [Header("Luz")]
     [SerializeField] float intensidadLuz = 3f;
     [SerializeField] float velocidadParpadeo = 8f;
@@ -17,21 +25,75 @@ public class Fuego : MonoBehaviour
     bool encendido;
     SaludJugador jugadorDentro;   // el jugador, mientras esté dentro de la zona del fuego
  
+    public bool Encendido => encendido;
+    public bool Grande => grande;
+
     void Awake()
     {
         luz.enabled = false;
+        if (zonaHumo != null) zonaHumo.SetActive(false);
     }
  
     // La llama el evento "Al Iniciar Emergencia" del GestorEmergencia.
     public void Encender()
     {
+        if (encendido)
+        {
+            return;
+        }
         encendido = true;
+        // las partículas siguen la escala del objeto para que el fuego pueda crecer
+        var principal = llamas.main; principal.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        principal = humo.main; principal.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        transform.localScale = Vector3.one * escalaInicial;
+        if (zonaHumo != null) zonaHumo.SetActive(true);
+        StartCoroutine(Crecer());
         llamas.Play();
         humo.Play();
         luz.enabled = true;
         sonido.Play();
     }
  
+    // El fuego crece poco a poco hasta su tamaño final (corrutina).
+    System.Collections.IEnumerator Crecer()
+    {
+        float t = 0f;
+        while (encendido && t < 1f)
+        {
+            t += Time.deltaTime / segundosCrecer;
+            transform.localScale = Vector3.one * Mathf.Lerp(escalaInicial, escalaFinal, t);
+            yield return null;
+        }
+    }
+
+    // La llama el extintor mientras le apunta. Devuelve false si el fuego es demasiado grande.
+    public bool Apagar(float segundos)
+    {
+        if (!encendido)
+        {
+            return true;
+        }
+        if (grande)
+        {
+            return false;
+        }
+        resistencia -= segundos;
+        transform.localScale *= 1f - 0.4f * segundos;   // se achica mientras lo apagan
+        if (resistencia <= 0f)
+        {
+            encendido = false;
+            llamas.Stop();
+            humo.Stop();
+            luz.enabled = false;
+            sonido.Stop();
+            jugadorDentro = null;
+            GetComponent<Collider>().enabled = false;
+            if (zonaHumo != null) zonaHumo.SetActive(false);
+            Debug.Log("Fuego apagado: " + name);
+        }
+        return true;
+    }
+
     void Update()
     {
         if (!encendido)

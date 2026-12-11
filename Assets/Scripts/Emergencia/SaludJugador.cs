@@ -19,6 +19,7 @@ public class SaludJugador : MonoBehaviour
     [SerializeField] ParticleSystem llamasEnVista;
     [SerializeField] AudioSource sonidoQuemadura;
     [SerializeField] GameObject mensajeFinal;
+    [SerializeField] GestorSimulacion gestor;   // agregado: si está, la derrota la muestra la pantalla de resultados
  
     float vida;
     float tiempoEnLlamas;   // segundos que le quedan ardiendo
@@ -32,6 +33,21 @@ public class SaludJugador : MonoBehaviour
         mensajeFinal.SetActive(false);
     }
  
+    // Agregado: el humo resta vida directamente (más rápido de pie que agachado, lo decide ExposicionJugador).
+    public void RecibirDanio(float cantidad)
+    {
+        if (derrotado)
+        {
+            return;
+        }
+        vida -= cantidad;
+        barraVida.value = vida;
+        if (vida <= 0f)
+        {
+            Perder();
+        }
+    }
+
     // La llama el fuego en cada cuadro mientras el jugador lo toca.
     public void Prender()
     {
@@ -42,8 +58,8 @@ public class SaludJugador : MonoBehaviour
     {
         if (derrotado)
         {
-            // Con R se vuelve a cargar la escena desde el principio.
-            if (Keyboard.current.rKey.wasPressedThisFrame)
+            // Con R se vuelve a cargar la escena desde el principio (si hay gestor, la R la maneja él).
+            if (gestor == null && Keyboard.current.rKey.wasPressedThisFrame)
             {
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             }
@@ -101,7 +117,14 @@ public class SaludJugador : MonoBehaviour
         controlador.enabled = false;   // ya no se mueve, y su OnDisable libera el ratón
         llamasEnVista.Stop();
         sonidoQuemadura.Stop();
-        mensajeFinal.SetActive(true);
+        if (gestor != null)
+        {
+            gestor.Fallar("El fuego y el humo te alcanzaron.");
+        }
+        else
+        {
+            mensajeFinal.SetActive(true);
+        }
         Debug.Log("El jugador se quemó.");
     }
 }
