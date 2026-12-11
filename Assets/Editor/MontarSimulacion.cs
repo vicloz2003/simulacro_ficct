@@ -189,6 +189,10 @@ public static class MontarSimulacion
         contenedor.SetParent(raiz, false);
         var salud = jugador.GetComponent<SaludJugador>();
         Asignar(salud, "gestor", gestor);
+        var ss = new SerializedObject(salud);
+        ss.FindProperty("danoPorSegundo").floatValue = 12f;     // tocar la llama quema, pero se puede cruzar
+        ss.FindProperty("segundosEnLlamas").floatValue = 1f;
+        ss.ApplyModifiedPropertiesWithoutUndo();
 
         // humo en el jugador: resta vida, menos agachado
         var exposicion = jugador.AddComponent<ExposicionJugador>();
@@ -219,10 +223,10 @@ public static class MontarSimulacion
             humoZona.transform.position = p + Vector3.up * 1.3f;
             var caja = humoZona.AddComponent<BoxCollider>();
             caja.isTrigger = true;
-            caja.size = grande ? new Vector3(7f, 2.6f, 7f) : new Vector3(4f, 2.6f, 4f);
+            caja.size = grande ? new Vector3(7f, 2.6f, 7f) : new Vector3(3f, 2.6f, 3f);
             var zr = humoZona.AddComponent<ZonaRiesgo>();
             var sz = new SerializedObject(zr);
-            sz.FindProperty("danioPorSegundo").floatValue = grande ? 14f : 7f;
+            sz.FindProperty("danioPorSegundo").floatValue = grande ? 9f : 4f;
             sz.ApplyModifiedPropertiesWithoutUndo();
             var fuego = go.GetComponent<Fuego>();
             var sf = new SerializedObject(fuego);
@@ -236,11 +240,11 @@ public static class MontarSimulacion
             tiempos.Add(segundos);
         }
         float y1 = nivelPiso(1), y2 = nivelPiso(2);
-        Foco("Fuego_pasillo_piso2", new Vector3(11f, y2, 42f), false, 0f);
+        Foco("Fuego_pasillo_piso2", new Vector3(9.8f, y2, 42f), false, 0f);     // pegado a la pared oeste: queda paso por el lado este
         Foco("Fuego_puerta_aula_piso2", new Vector3(9.9f, y2, 34.6f), false, 5f);   // tapa la puerta del aula del herido
         Foco("Fuego_escalera_principal", new Vector3(0.4f, 2.15f, 19.2f), true, 8f);
         Foco("Fuego_pasillo_piso1", new Vector3(11f, y1, 41f), true, 16f);
-        Foco("Fuego_fondo_piso2", new Vector3(11f, y2, 52f), false, 22f);
+        Foco("Fuego_fondo_piso2", new Vector3(12.2f, y2, 52f), false, 22f);     // pegado a la pared este
         Foco("Fuego_aulas_piso1", new Vector3(11f, y1, 30f), false, 28f);
         var propagacion = contenedor.gameObject.AddComponent<PropagacionFuego>();
         so = new SerializedObject(propagacion);
