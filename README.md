@@ -20,8 +20,6 @@ Segundo parcial: simulacro de incendio en primera persona dentro de la FICCT (UA
 
 Fondo del edificio con la escalera de emergencia exterior (pisos 1 a 4).
 
-Las fotos se vuelven a sacar con `CapturaPlanta.CapturarExterior` (carpeta `Capturas/`).
-
 ## Controles
 
 | Tecla | Acción |
