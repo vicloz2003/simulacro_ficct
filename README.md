@@ -3,7 +3,6 @@
 Segundo parcial: simulacro de incendio en primera persona dentro de la FICCT (UAGRM), hecho con Unity 6.4 (6000.4.9f1, URP).
 
 - Escena: `Assets/Scenes/FICCT_PlantaBaja.unity`
-- Ejecutable de Windows: `Build/Windows/SimulacroFICCT.exe` (se genera con **Tools > Construir ejecutable Windows**)
 
 ## El edificio por fuera
 
@@ -79,5 +78,3 @@ Al terminar, la pantalla de resultados muestra si el simulacro fue un éxito o u
 
 - **Base del docente**: proyecto de clase (`ControladorPrimeraPersona`, `LimiteEscenario`, `Emergencia/*`) y el proyecto del tutorial [simulador-evacuacion-unity](https://github.com/kenjikv/simulador-evacuacion-unity) (`Interaccion/*`, `Simulacion/*`, `Ambiente/*`, `SG_Senal`, pictograma de salida). Los cambios hechos a esos scripts están marcados con el comentario «agregado».
 - **Propio**: `Assets/Scripts/FICCT/*`, `Assets/Editor/GeneradorFICCT.cs` (arma el edificio desde código, a partir de fotos y planos del edificio real), `Assets/Editor/MontarSimulacion.cs` (coloca la simulación en la escena) y `Assets/Editor/ConstruirBuild.cs`.
-
-Para volver a generar la escena: **Tools > Generar FICCT**.
