@@ -80,7 +80,7 @@ public static class MontarSimulacion
         so.ApplyModifiedPropertiesWithoutUndo();
         so = new SerializedObject(objetivos);
         var textos = so.FindProperty("objetivos");
-        string[] listaObjetivos = { "Activa la alarma con el pulsador", "Rescata a los heridos (0/3)", "Llega al punto de encuentro (plaza)" };
+        string[] listaObjetivos = { "Activa la alarma con el pulsador", "Rescata a 3 personas heridas o atrapadas (0/3)", "Llega al punto de encuentro (plaza)" };
         textos.arraySize = listaObjetivos.Length;
         for (int i = 0; i < listaObjetivos.Length; i++) textos.GetArrayElementAtIndex(i).stringValue = listaObjetivos[i];
         so.ApplyModifiedPropertiesWithoutUndo();
@@ -162,7 +162,7 @@ public static class MontarSimulacion
         var gestorPersonas = raiz.AddComponent<GestorPersonas>();
         Asignar(gestorPersonas, "objetivos", objetivos);
         so = new SerializedObject(gestorPersonas);
-        so.FindProperty("pistaHeridos").stringValue = "Busca la flecha amarilla sobre su cabeza:\n      piso 2, aula junto al pulsador y baños del fondo (puerta roja);\n      piso 1, primera aula a la derecha al salir de la escalera principal";
+        so.FindProperty("pista").stringValue = "Tienen una flecha amarilla sobre la cabeza:\n      piso 2: aula detrás del pulsador y baños del fondo (puerta roja);\n      piso 1: primera aula a la derecha y pasillo, al salir de la escalera principal";
         so.ApplyModifiedPropertiesWithoutUndo();
         Asignar(gestor, "personas", gestorPersonas);
         UnityEventTools.AddPersistentListener(Evento(gestor), gestorPersonas.EvacuarTodas);
@@ -175,7 +175,7 @@ public static class MontarSimulacion
         so = new SerializedObject(pantalla);
         so.FindProperty("instrucciones").stringValue =
             "Hay un incendio en la FICCT. Tienes 3 minutos desde la alarma para llegar al punto de encuentro en la plaza.\n"
-            + "Activa el pulsador del pasillo (E). Ayuda a los heridos (E) y guía a quien esté desorientado.\n"
+            + "Activa el pulsador del pasillo (E). Rescata a 3 personas heridas o atrapadas: acércate y pulsa E para que te sigan hasta la plaza.\n"
             + "Con el extintor (E para recogerlo, clic para usarlo) apagas fuegos chicos; los grandes no.\n"
             + "En el humo agáchate (C): pierdes vida más lento. Si la escalera se derrumba, usa la de emergencia del fondo.";
         so.ApplyModifiedPropertiesWithoutUndo();
@@ -526,9 +526,10 @@ public static class MontarSimulacion
         var mat = AssetDatabase.LoadAssetAtPath<Material>(rutaMat);
         if (mat == null)
         {
-            mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            mat = new Material(Shader.Find("FICCT/FlechaEncima"));
             AssetDatabase.CreateAsset(mat, rutaMat);
         }
+        mat.shader = Shader.Find("FICCT/FlechaEncima");   // se dibuja encima de las paredes
         mat.SetColor("_BaseColor", new Color(1f, 0.85f, 0.05f));
 
         var flecha = new GameObject("Flecha_ayuda").transform;

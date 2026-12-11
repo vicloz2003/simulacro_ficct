@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
  
 // Un foco de fuego. Está apagado hasta que empieza la emergencia.
 // Encendido, quema al jugador que entra en su zona.
@@ -23,6 +24,7 @@ public class Fuego : MonoBehaviour
     [SerializeField] float velocidadParpadeo = 8f;
  
     bool encendido;
+    NavMeshObstacle obstaculo;    // agregado: corta el paso de las personas solo mientras arde
     SaludJugador jugadorDentro;   // el jugador, mientras esté dentro de la zona del fuego
  
     public bool Encendido => encendido;
@@ -32,6 +34,8 @@ public class Fuego : MonoBehaviour
     {
         luz.enabled = false;
         if (zonaHumo != null) zonaHumo.SetActive(false);
+        obstaculo = GetComponent<NavMeshObstacle>();
+        if (obstaculo != null) obstaculo.enabled = false;
     }
  
     // La llama el evento "Al Iniciar Emergencia" del GestorEmergencia.
@@ -47,6 +51,7 @@ public class Fuego : MonoBehaviour
         principal = humo.main; principal.scalingMode = ParticleSystemScalingMode.Hierarchy;
         transform.localScale = Vector3.one * escalaInicial;
         if (zonaHumo != null) zonaHumo.SetActive(true);
+        if (obstaculo != null) obstaculo.enabled = true;
         StartCoroutine(Crecer());
         llamas.Play();
         humo.Play();
@@ -89,6 +94,7 @@ public class Fuego : MonoBehaviour
             jugadorDentro = null;
             GetComponent<Collider>().enabled = false;
             if (zonaHumo != null) zonaHumo.SetActive(false);
+            if (obstaculo != null) obstaculo.enabled = false;   // agregado: ya se puede pasar
             Debug.Log("Fuego apagado: " + name);
         }
         return true;

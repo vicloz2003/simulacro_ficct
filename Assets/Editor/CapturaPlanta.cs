@@ -221,6 +221,9 @@ public static class CapturaPlanta
         }
         // herida del piso 2 en el vestíbulo de los baños (11.2, y2, 66.4)
         Foto(carpeta + "/flecha_herida.png", 1280, 720, new Vector3(11.2f, 8.3f + 1.7f, 61.5f), Quaternion.Euler(8f, 0f, 0f), false, 0f);
+        // desde el pasillo del piso 2: la herida del aula queda detrás de la pared
+        var ojo = new Vector3(11f, 8.3f + 1.7f, 42f);
+        Foto(carpeta + "/flecha_tras_pared.png", 1280, 720, ojo, Quaternion.LookRotation(new Vector3(5.8f, 8.3f + 1.8f, 32f) - ojo), false, 0f);
     }
 
     static float campoVision = 65f;

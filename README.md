@@ -40,15 +40,14 @@ A los 15 segundos de la alarma se derrumba la escalera principal entre la planta
 ## Misiones
 
 1. **Activar la alarma**: pulsador rojo en la pared del pasillo del piso 2. Si nadie lo usa en 20 s desde que empieza el fuego, la alarma salta sola y la misión queda sin cumplir.
-2. **Rescatar a los 3 heridos** (E para que te sigan hasta el punto de encuentro). Cada uno tiene una flecha amarilla sobre la cabeza:
-   - piso 2: el aula que queda detrás del pulsador (un fuego chico tapa la puerta: hay que apagarlo con el extintor);
-   - piso 2: vestíbulo de los baños del fondo, junto a la puerta roja de emergencia;
-   - piso 1: primera aula a la derecha al salir de la escalera principal.
+2. **Rescatar a 3 personas heridas o atrapadas**: hay que acercarse, pulsar E y llevarlas hasta el punto de encuentro (te siguen). Cuenta cualquiera de las cuatro que hay, cada una con una flecha amarilla sobre la cabeza:
+   - piso 2: herida sentada en el aula que queda detrás del pulsador (un fuego chico tapa la puerta: hay que apagarlo con el extintor);
+   - piso 2: herida en el vestíbulo de los baños del fondo, junto a la puerta roja de emergencia;
+   - piso 1: herida en la primera aula a la derecha al salir de la escalera principal;
+   - piso 1: persona atrapada en el pasillo; al sonar la alarma se paraliza y no sale sola.
 3. **Llegar al punto de encuentro** antes de que se acabe el tiempo.
 
-Además hay una persona desorientada en el pasillo del piso 1. Al sonar la alarma se queda quieta hasta que el jugador la guía con E.
-
-Al terminar, la pantalla de resultados muestra si el simulacro fue un éxito o un fracaso, el tiempo de evacuación, los objetivos cumplidos, las personas evacuadas, los heridos rescatados, el puntaje y las penalizaciones. Con R se reinicia.
+Al terminar, la pantalla de resultados muestra si el simulacro fue un éxito o un fracaso, el tiempo de evacuación, los objetivos cumplidos, las personas salvadas por el jugador, las evacuadas en total, el puntaje y las penalizaciones. Con R se reinicia.
 
 ## Dónde está cada requerimiento
 
@@ -62,7 +61,7 @@ Al terminar, la pantalla de resultados muestra si el simulacro fue un éxito o u
 | 2. Actividad antes de la alarma | `PersonaFICCT.Rutina`: caminan entre el pasillo y las aulas de su piso |
 | 2. Comportamientos distintos | Velocidad, tiempo de reacción y ruta al azar (una de cada tres usa la escalera de emergencia); persona desorientada (`Tipo.Desorientada`) |
 | 2. Figura de las personas | `Assets/Scripts/FICCT/FiguraPersona.cs`: cuerpo armado con primitivas, colores variados, brazos y piernas que se mueven al caminar |
-| 3. Salvar 3 personas con E | `PersonaFICCT` (`Tipo.Herida`, hereda de `Interactuable`); cuenta en `Assets/Scripts/FICCT/GestorPersonas.cs` |
+| 3. Salvar 3 personas heridas o atrapadas con E | `PersonaFICCT` (`Tipo.Herida` y `Tipo.Desorientada`, hereda de `Interactuable`); cuenta y meta de 3 en `Assets/Scripts/FICCT/GestorPersonas.cs` |
 | 3. Misión extra: pulsador | `Assets/Scripts/Simulacion/PulsadorAlarma.cs` + alarma automática en `Assets/Scripts/FICCT/SecuenciaEmergencia.cs` |
 | 3. Pantalla de resultados y reinicio | `Assets/Scripts/Simulacion/PantallaResultados.cs` y `GestorSimulacion.Terminar` |
 | 4.1 Extintor (raycast + partículas) | `Assets/Scripts/FICCT/Extintor.cs` (recoger con E) y `Assets/Scripts/FICCT/UsoExtintor.cs` (SphereCast + `ParticleSystem`); `Fuego.Apagar` no apaga los fuegos grandes |

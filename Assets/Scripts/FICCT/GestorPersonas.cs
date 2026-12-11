@@ -1,28 +1,30 @@
 using UnityEngine;
 
 // Lleva la cuenta de las personas del edificio: cuántas llegaron al punto de encuentro
-// y cuántos heridos rescató el jugador. Al sonar la alarma manda evacuar a todas.
+// y cuántas salvó el jugador (heridas o atrapadas que lo siguieron hasta la salida).
+// Al sonar la alarma manda evacuar a todas.
 public class GestorPersonas : MonoBehaviour
 {
     [SerializeField] GestorObjetivos objetivos;
-    [SerializeField] int objetivoHeridos = 1;   // número del objetivo "Rescata a los heridos" en GestorObjetivos
-    [SerializeField] string pistaHeridos = "";  // dónde están (se muestra junto al contador)
+    [SerializeField] int objetivoRescate = 1;   // número del objetivo "Rescata a 3 personas" en GestorObjetivos
+    [SerializeField] int meta = 3;              // personas que hay que salvar para cumplir la misión
+    [SerializeField] string pista = "";         // dónde están (se muestra junto al contador)
 
     PersonaFICCT[] todas;
-    int totalHeridos;
+    int necesitanAyuda;   // heridas + atrapadas
     int evacuados;
-    int heridosSalvados;
-    bool desorientadaGuiada;
+    int rescatadas;       // las que el jugador encontró y lo siguen (sube al pulsar E)
+    int salvadas;         // las que llegaron siguiendo al jugador
 
-    public int HeridosSalvados => heridosSalvados;
-    public int TotalHeridos => totalHeridos;
+    public int Salvadas => salvadas;
+    public int Rescatadas => rescatadas;
 
     void Start()
     {
-        todas = FindObjectsByType<PersonaFICCT>();
+        todas = FindObjectsByType<PersonaFICCT>(FindObjectsSortMode.None);
         foreach (PersonaFICCT p in todas)
         {
-            if (p.TipoPersona == PersonaFICCT.Tipo.Herida) totalHeridos++;
+            if (p.TipoPersona != PersonaFICCT.Tipo.Normal) necesitanAyuda++;
         }
         ActualizarObjetivo();
     }
@@ -46,31 +48,38 @@ public class GestorPersonas : MonoBehaviour
         }
     }
 
+    // La llama una persona herida o atrapada cuando el jugador pulsa E y empieza a seguirlo.
+    public void Rescatar(PersonaFICCT persona)
+    {
+        rescatadas++;
+        ActualizarObjetivo();
+        if (rescatadas == meta)
+        {
+            objetivos.Cumplir(objetivoRescate);
+        }
+    }
+
     // La llama cada persona al llegar al punto de encuentro.
     public void Registrar(PersonaFICCT persona)
     {
         evacuados++;
-        if (persona.TipoPersona == PersonaFICCT.Tipo.Herida)
+        if (persona.TipoPersona == PersonaFICCT.Tipo.Normal)
         {
-            heridosSalvados++;
-            ActualizarObjetivo();
-            if (heridosSalvados == totalHeridos) objetivos.Cumplir(objetivoHeridos);
+            return;
         }
-        else if (persona.TipoPersona == PersonaFICCT.Tipo.Desorientada)
-        {
-            desorientadaGuiada = true;
-        }
+        // heridas y atrapadas no salen solas: si llegaron, fue siguiendo al jugador
+        salvadas++;
     }
 
     void ActualizarObjetivo()
     {
-        objetivos.CambiarTexto(objetivoHeridos, "Rescata a los heridos (" + heridosSalvados + "/" + totalHeridos + ")" + (pistaHeridos != "" ? "\n      " + pistaHeridos : ""));
+        objetivos.CambiarTexto(objetivoRescate, "Rescata a " + meta + " personas heridas o atrapadas (" + Mathf.Min(rescatadas, meta) + "/" + meta + ")"
+            + (pista != "" ? "\n      " + pista : ""));
     }
 
     public string Resumen()
     {
-        return "Personas evacuadas: " + evacuados + " de " + todas.Length
-            + "\nHeridos rescatados: " + heridosSalvados + " de " + totalHeridos
-            + "\nPersona desorientada: " + (desorientadaGuiada ? "guiada a la salida" : "se quedó adentro");
+        return "Personas salvadas por ti: " + salvadas + " (meta: " + meta + ")"
+            + "\nPersonas evacuadas en total: " + evacuados + " de " + todas.Length;
     }
 }
