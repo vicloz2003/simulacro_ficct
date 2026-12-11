@@ -36,6 +36,16 @@ public class GestorPersonas : MonoBehaviour
         }
     }
 
+    // La llama el gestor de la simulación cuando el jugador entra a la zona segura:
+    // cuenta a quienes lo venían siguiendo, porque la partida termina en ese momento.
+    public void LlegaronConElJugador()
+    {
+        foreach (PersonaFICCT p in todas)
+        {
+            p.LlegarConElJugador();
+        }
+    }
+
     // La llama cada persona al llegar al punto de encuentro.
     public void Registrar(PersonaFICCT persona)
     {

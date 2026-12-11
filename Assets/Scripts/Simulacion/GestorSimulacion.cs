@@ -99,6 +99,10 @@ public class GestorSimulacion : MonoBehaviour
         {
             return;
         }
+        if (personas != null)
+        {
+            personas.LlegaronConElJugador();   // agregado: los que lo siguen llegan con él
+        }
         objetivos.Cumplir(objetivoZonaSegura);
         if (tiempoEmergencia > tiempoIdeal)
         {

@@ -221,6 +221,19 @@ public class PersonaFICCT : Interactuable
         personas.Registrar(this);
     }
 
+    // El jugador entró a la zona segura: si esta persona lo venía siguiendo de cerca, llega con él.
+    public void LlegarConElJugador()
+    {
+        if (EstadoActual != Estado.Siguiendo || Vector3.Distance(transform.position, jugador.position) > 12f)
+        {
+            return;
+        }
+        agente.stoppingDistance = 0.3f;
+        agente.SetDestination(puntoEncuentro.position + lugarEnElPunto);
+        CambiarEstado(Estado.ASalvo);
+        personas.Registrar(this);
+    }
+
     void CambiarEstado(Estado nuevo)
     {
         EstadoActual = nuevo;
