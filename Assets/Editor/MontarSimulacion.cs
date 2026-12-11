@@ -73,8 +73,8 @@ public static class MontarSimulacion
         Asignar(gestor, "objetivos", objetivos);
         Asignar(gestor, "penalizaciones", penalizaciones);
         so = new SerializedObject(gestor);
-        so.FindProperty("tiempoLimite").floatValue = 60f;    // un minuto para evacuar
-        so.FindProperty("tiempoIdeal").floatValue = 30f;
+        so.FindProperty("tiempoLimite").floatValue = 180f;   // tres minutos para evacuar
+        so.FindProperty("tiempoIdeal").floatValue = 90f;
         so.FindProperty("objetivoAlarma").intValue = 0;
         so.FindProperty("objetivoZonaSegura").intValue = 2;
         so.ApplyModifiedPropertiesWithoutUndo();
@@ -162,7 +162,7 @@ public static class MontarSimulacion
         var gestorPersonas = raiz.AddComponent<GestorPersonas>();
         Asignar(gestorPersonas, "objetivos", objetivos);
         so = new SerializedObject(gestorPersonas);
-        so.FindProperty("pistaHeridos").stringValue = "Piso 2: aula junto al pulsador y baños del fondo. Piso 1: aula este";
+        so.FindProperty("pistaHeridos").stringValue = "Busca la flecha amarilla sobre su cabeza:\n      piso 2, aula junto al pulsador y baños del fondo (puerta roja);\n      piso 1, primera aula a la derecha al salir de la escalera principal";
         so.ApplyModifiedPropertiesWithoutUndo();
         Asignar(gestor, "personas", gestorPersonas);
         UnityEventTools.AddPersistentListener(Evento(gestor), gestorPersonas.EvacuarTodas);
@@ -174,7 +174,7 @@ public static class MontarSimulacion
         // texto de bienvenida
         so = new SerializedObject(pantalla);
         so.FindProperty("instrucciones").stringValue =
-            "Hay un incendio en la FICCT. Tienes 1 minuto desde la alarma para llegar al punto de encuentro en la plaza.\n"
+            "Hay un incendio en la FICCT. Tienes 3 minutos desde la alarma para llegar al punto de encuentro en la plaza.\n"
             + "Activa el pulsador del pasillo (E). Ayuda a los heridos (E) y guía a quien esté desorientado.\n"
             + "Con el extintor (E para recogerlo, clic para usarlo) apagas fuegos chicos; los grandes no.\n"
             + "En el humo agáchate (C): pierdes vida más lento. Si la escalera se derrumba, usa la de emergencia del fondo.";
@@ -494,6 +494,62 @@ public static class MontarSimulacion
         enMano.SetActive(false);   // aparece al recoger el extintor
     }
 
+    // Flecha amarilla que apunta hacia abajo: pirámide de cuatro caras más un mástil
+    static Transform FlechaAyuda(Transform persona, float altura)
+    {
+        string rutaMalla = "Assets/Materiales/FICCT/Malla_Flecha.asset";
+        var malla = AssetDatabase.LoadAssetAtPath<Mesh>(rutaMalla);
+        if (malla == null)
+        {
+            var punta = new Vector3(0f, 0f, 0f);
+            float r = 0.32f, h = 0.5f;
+            Vector3[] b = { new Vector3(-r, h, -r), new Vector3(r, h, -r), new Vector3(r, h, r), new Vector3(-r, h, r) };
+            var v = new System.Collections.Generic.List<Vector3>();
+            var t = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < 4; i++)
+            {
+                int k = v.Count;
+                v.Add(punta); v.Add(b[(i + 1) % 4]); v.Add(b[i]);
+                t.Add(k); t.Add(k + 1); t.Add(k + 2);
+            }
+            int c = v.Count;
+            v.AddRange(b);
+            t.AddRange(new[] { c, c + 1, c + 2, c, c + 2, c + 3 });
+            malla = new Mesh { name = "Flecha" };
+            malla.SetVertices(v);
+            malla.SetTriangles(t, 0);
+            malla.RecalculateNormals();
+            malla.RecalculateBounds();
+            AssetDatabase.CreateAsset(malla, rutaMalla);
+        }
+        string rutaMat = "Assets/Materiales/FICCT/Mat_FlechaAyuda.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(rutaMat);
+        if (mat == null)
+        {
+            mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            AssetDatabase.CreateAsset(mat, rutaMat);
+        }
+        mat.SetColor("_BaseColor", new Color(1f, 0.85f, 0.05f));
+
+        var flecha = new GameObject("Flecha_ayuda").transform;
+        flecha.SetParent(persona, false);
+        flecha.localPosition = Vector3.up * altura;
+        var cabeza = new GameObject("Punta", typeof(MeshFilter), typeof(MeshRenderer));
+        cabeza.transform.SetParent(flecha, false);
+        cabeza.GetComponent<MeshFilter>().sharedMesh = malla;
+        cabeza.GetComponent<MeshRenderer>().sharedMaterial = mat;
+        var mastil = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(mastil.GetComponent<Collider>());
+        mastil.name = "Mastil";
+        mastil.transform.SetParent(flecha, false);
+        mastil.transform.localPosition = new Vector3(0f, 0.75f, 0f);
+        mastil.transform.localScale = new Vector3(0.16f, 0.5f, 0.16f);
+        mastil.GetComponent<Renderer>().sharedMaterial = mat;
+        foreach (var rend in flecha.GetComponentsInChildren<Renderer>())
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return flecha;
+    }
+
     static Material MaterialSimple(string nombre, Color color)
     {
         string ruta = "Assets/Materiales/FICCT/" + nombre + ".mat";
@@ -638,7 +694,7 @@ public static class MontarSimulacion
                 // cartel sobre la cabeza para encontrarla
                 var cartel = new GameObject("Cartel_ayuda", typeof(RectTransform)).AddComponent<TextMeshPro>();
                 cartel.transform.SetParent(go.transform, false);
-                cartel.transform.localPosition = Vector3.up * (tipo == PersonaFICCT.Tipo.Herida ? 1.5f : 2.15f);
+                cartel.transform.localPosition = Vector3.up * (tipo == PersonaFICCT.Tipo.Herida ? 1.2f : 2.15f);
                 ((RectTransform)cartel.transform).sizeDelta = new Vector2(2f, 0.4f);
                 cartel.font = TMP_Settings.defaultFontAsset;
                 cartel.fontSize = 3f;
@@ -648,6 +704,9 @@ public static class MontarSimulacion
                 cartel.text = tipo == PersonaFICCT.Tipo.Herida ? "¡AYUDA!" : "¿Por dónde salgo?";
                 cartel.gameObject.SetActive(false);
                 so.FindProperty("cartelAyuda").objectReferenceValue = cartel.gameObject;
+                var flecha = FlechaAyuda(go.transform, cartel.transform.localPosition.y + 0.45f);
+                flecha.gameObject.SetActive(false);
+                so.FindProperty("flechaAyuda").objectReferenceValue = flecha;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }

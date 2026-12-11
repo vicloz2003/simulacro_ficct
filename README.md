@@ -33,17 +33,17 @@ Segundo parcial: simulacro de incendio en primera persona dentro de la FICCT (UA
 
 ![Fuego en el pasillo del piso 2, con las luces de emergencia y el extintor en la mano](Capturas/juego_fuego.jpg)
 
-El jugador empieza en el pasillo de aulas del piso 2. A los 8 segundos empieza el fuego en ese pasillo y se propaga a otras zonas. Desde que suena la alarma hay **1 minuto** para llegar al punto de encuentro (zona verde en la plaza, al oeste del edificio).
+El jugador empieza en el pasillo de aulas del piso 2. A los 8 segundos empieza el fuego en ese pasillo y se propaga a otras zonas. Desde que suena la alarma hay **3 minutos** para llegar al punto de encuentro (zona verde en la plaza, al oeste del edificio).
 
 A los 15 segundos de la alarma se derrumba la escalera principal entre la planta baja y el piso 1. Desde ese momento hay que salir por la escalera de emergencia exterior (puerta roja al final del pasillo de los baños, pisos 1 a 4).
 
 ## Misiones
 
 1. **Activar la alarma**: pulsador rojo en la pared del pasillo del piso 2. Si nadie lo usa en 20 s desde que empieza el fuego, la alarma salta sola y la misión queda sin cumplir.
-2. **Rescatar a los 3 heridos** (E para que te sigan hasta el punto de encuentro):
-   - aula oeste del piso 2, junto al pulsador (un fuego chico tapa la puerta: hay que apagarlo con el extintor);
-   - vestíbulo de los baños del piso 2;
-   - aula este del piso 1.
+2. **Rescatar a los 3 heridos** (E para que te sigan hasta el punto de encuentro). Cada uno tiene una flecha amarilla sobre la cabeza:
+   - piso 2: el aula que queda detrás del pulsador (un fuego chico tapa la puerta: hay que apagarlo con el extintor);
+   - piso 2: vestíbulo de los baños del fondo, junto a la puerta roja de emergencia;
+   - piso 1: primera aula a la derecha al salir de la escalera principal.
 3. **Llegar al punto de encuentro** antes de que se acabe el tiempo.
 
 Además hay una persona desorientada en el pasillo del piso 1. Al sonar la alarma se queda quieta hasta que el jugador la guía con E.

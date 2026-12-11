@@ -207,6 +207,22 @@ public static class CapturaPlanta
         Debug.Log("FICCT: tomas del juego en " + carpeta);
     }
 
+    public static void CapturarFlecha()
+    {
+        string carpeta = System.Environment.GetEnvironmentVariable("CAPTURA_DIR");
+        EditorSceneManager.OpenScene("Assets/Scenes/FICCT_PlantaBaja.unity");
+        foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None)) c.enabled = false;
+        var hud = GameObject.Find("HUD"); if (hud != null) hud.SetActive(false);
+        foreach (var p in Object.FindObjectsByType<PersonaFICCT>(FindObjectsSortMode.None))
+        {
+            if (p.TipoPersona != PersonaFICCT.Tipo.Herida) continue;
+            foreach (Transform hijo in p.transform)
+                if (hijo.name == "Flecha_ayuda" || hijo.name == "Cartel_ayuda") hijo.gameObject.SetActive(true);
+        }
+        // herida del piso 2 en el vestíbulo de los baños (11.2, y2, 66.4)
+        Foto(carpeta + "/flecha_herida.png", 1280, 720, new Vector3(11.2f, 8.3f + 1.7f, 61.5f), Quaternion.Euler(8f, 0f, 0f), false, 0f);
+    }
+
     static float campoVision = 65f;
 
     static void Foto(string ruta, int w, int h, Vector3 pos, Quaternion rot, bool orto, float tam)

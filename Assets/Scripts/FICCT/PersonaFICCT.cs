@@ -30,6 +30,8 @@ public class PersonaFICCT : Interactuable
 
     [Header("Cartel")]
     [SerializeField] GameObject cartelAyuda;            // "¡AYUDA!" sobre la cabeza mientras espera al jugador
+    [SerializeField] Transform flechaAyuda;             // flecha amarilla sobre la cabeza, sube y baja
+    Vector3 alturaFlecha;
 
     [Header("Referencias")]
     [SerializeField] GestorSimulacion gestor;
@@ -127,6 +129,16 @@ public class PersonaFICCT : Interactuable
         // la herida pide ayuda desde el inicio; la desorientada, cuando se paraliza con la alarma
         bool mostrar = tipo != Tipo.Normal && EstadoActual == Estado.Quieta;
         if (cartelAyuda.activeSelf != mostrar) cartelAyuda.SetActive(mostrar);
+        if (flechaAyuda != null)
+        {
+            if (alturaFlecha == Vector3.zero) alturaFlecha = flechaAyuda.localPosition;
+            if (flechaAyuda.gameObject.activeSelf != mostrar) flechaAyuda.gameObject.SetActive(mostrar);
+            if (mostrar)
+            {
+                flechaAyuda.localPosition = alturaFlecha + Vector3.up * (Mathf.Sin(Time.time * 3f) * 0.12f);
+                flechaAyuda.Rotate(0f, 90f * Time.deltaTime, 0f, Space.World);
+            }
+        }
         if (mostrar && Camera.main != null)
         {
             cartelAyuda.transform.rotation = Quaternion.LookRotation(cartelAyuda.transform.position - Camera.main.transform.position);
