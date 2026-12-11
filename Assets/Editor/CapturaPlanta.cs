@@ -130,16 +130,41 @@ public static class CapturaPlanta
         Debug.Log("FICCT: capturas guardadas");
     }
 
+    // Fotos del edificio por fuera para el README (carpeta Capturas en la raíz del repositorio).
+    public static void CapturarExterior()
+    {
+        string carpeta = System.IO.Path.GetFullPath("Capturas");
+        System.IO.Directory.CreateDirectory(carpeta);
+        EditorSceneManager.OpenScene("Assets/Scenes/FICCT_PlantaBaja.unity");
+        foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None)) c.enabled = false;
+        var hud = GameObject.Find("HUD"); if (hud != null) hud.SetActive(false);
+        // en el editor las luces rojas y las del fuego están prendidas (en el juego se encienden con la emergencia)
+        foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            if (l.name == "Luz_emergencia" || l.GetComponentInParent<Fuego>() != null) l.enabled = false;
+        var zona = GameObject.Find("Zona_segura"); if (zona != null) zona.SetActive(false);
+        campoVision = 50f;
+        Foto(carpeta + "/exterior_frente_plaza.jpg", 1920, 1080, new Vector3(-24f, 9f, -24f), Quaternion.Euler(8f, 42f, 0f), false, 0f);
+        Foto(carpeta + "/exterior_frente_estacionamiento.jpg", 1920, 1080, new Vector3(46f, 9f, -24f), Quaternion.Euler(8f, -42f, 0f), false, 0f);
+        Foto(carpeta + "/exterior_lado_plaza.jpg", 1920, 1080, new Vector3(-62f, 11f, 35f), Quaternion.Euler(5f, 90f, 0f), false, 0f);
+        Foto(carpeta + "/exterior_lado_estacionamiento.jpg", 1920, 1080, new Vector3(84f, 11f, 35f), Quaternion.Euler(5f, -90f, 0f), false, 0f);
+        Foto(carpeta + "/exterior_aereo.jpg", 1920, 1080, new Vector3(-38f, 48f, -30f), Quaternion.Euler(33f, 42f, 0f), false, 0f);
+        Foto(carpeta + "/exterior_atras.jpg", 1920, 1080, new Vector3(-14f, 10f, 100f), Quaternion.Euler(6f, 150f, 0f), false, 0f);
+        campoVision = 65f;
+        Debug.Log("FICCT: fotos exteriores en " + carpeta);
+    }
+
+    static float campoVision = 65f;
+
     static void Foto(string ruta, int w, int h, Vector3 pos, Quaternion rot, bool orto, float tam)
     {
         var go = new GameObject("CamaraCaptura");
         var cam = go.AddComponent<Camera>();
         cam.orthographic = orto;
-        if (orto) cam.orthographicSize = tam; else cam.fieldOfView = 65f;
+        if (orto) cam.orthographicSize = tam; else cam.fieldOfView = campoVision;
         cam.transform.SetPositionAndRotation(pos, rot);
         if (orto) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.white; }
         cam.nearClipPlane = 0.05f;
-        var rt = new RenderTexture(w, h, 24);
+        var rt = new RenderTexture(w, h, 24) { antiAliasing = 4 };
         cam.targetTexture = rt;
         cam.aspect = (float)w / h;
         cam.Render();
@@ -147,7 +172,7 @@ public static class CapturaPlanta
         var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
         tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
         tex.Apply();
-        System.IO.File.WriteAllBytes(ruta, tex.EncodeToPNG());
+        System.IO.File.WriteAllBytes(ruta, ruta.EndsWith(".jpg") ? tex.EncodeToJPG(88) : tex.EncodeToPNG());
         RenderTexture.active = null;
         Object.DestroyImmediate(go);
     }

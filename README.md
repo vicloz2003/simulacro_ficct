@@ -5,6 +5,23 @@ Segundo parcial: simulacro de incendio en primera persona dentro de la FICCT (UA
 - Escena: `Assets/Scenes/FICCT_PlantaBaja.unity`
 - Ejecutable de Windows: `Build/Windows/SimulacroFICCT.exe` (se genera con **Tools > Construir ejecutable Windows**)
 
+## El edificio por fuera
+
+![Vista aérea](Capturas/exterior_aereo.jpg)
+
+| | |
+|---|---|
+| ![Frente desde la plaza](Capturas/exterior_frente_plaza.jpg) | ![Frente desde el estacionamiento](Capturas/exterior_frente_estacionamiento.jpg) |
+| Frente, desde la plaza | Frente, desde el estacionamiento |
+| ![Lado de la plaza](Capturas/exterior_lado_plaza.jpg) | ![Lado del estacionamiento](Capturas/exterior_lado_estacionamiento.jpg) |
+| Lado de la plaza | Lado del estacionamiento |
+
+![Fondo con la escalera de emergencia](Capturas/exterior_atras.jpg)
+
+Fondo del edificio con la escalera de emergencia exterior (pisos 1 a 4).
+
+Las fotos se vuelven a sacar con `CapturaPlanta.CapturarExterior` (carpeta `Capturas/`).
+
 ## Controles
 
 | Tecla | Acción |
