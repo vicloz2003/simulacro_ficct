@@ -6,6 +6,7 @@ public class GestorPersonas : MonoBehaviour
 {
     [SerializeField] GestorObjetivos objetivos;
     [SerializeField] int objetivoHeridos = 1;   // número del objetivo "Rescata a los heridos" en GestorObjetivos
+    [SerializeField] string pistaHeridos = "";  // dónde están (se muestra junto al contador)
 
     PersonaFICCT[] todas;
     int totalHeridos;
@@ -53,7 +54,7 @@ public class GestorPersonas : MonoBehaviour
 
     void ActualizarObjetivo()
     {
-        objetivos.CambiarTexto(objetivoHeridos, "Rescata a los heridos (" + heridosSalvados + "/" + totalHeridos + ")");
+        objetivos.CambiarTexto(objetivoHeridos, "Rescata a los heridos (" + heridosSalvados + "/" + totalHeridos + ")" + (pistaHeridos != "" ? "\n      " + pistaHeridos : ""));
     }
 
     public string Resumen()

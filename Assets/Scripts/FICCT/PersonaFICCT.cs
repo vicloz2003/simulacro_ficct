@@ -28,6 +28,9 @@ public class PersonaFICCT : Interactuable
     [SerializeField] float radioLlegada = 4f;            // ya está dentro del punto de encuentro
     [SerializeField] float segundosEntreRutas = 0.5f;
 
+    [Header("Cartel")]
+    [SerializeField] GameObject cartelAyuda;            // "¡AYUDA!" sobre la cabeza mientras espera al jugador
+
     [Header("Referencias")]
     [SerializeField] GestorSimulacion gestor;
     [SerializeField] GestorPersonas personas;
@@ -113,6 +116,21 @@ public class PersonaFICCT : Interactuable
         agente.stoppingDistance = 1.8f;
         proximaRuta = 0f;
         CambiarEstado(Estado.Siguiendo);
+    }
+
+    void LateUpdate()
+    {
+        if (cartelAyuda == null)
+        {
+            return;
+        }
+        // la herida pide ayuda desde el inicio; la desorientada, cuando se paraliza con la alarma
+        bool mostrar = tipo != Tipo.Normal && EstadoActual == Estado.Quieta;
+        if (cartelAyuda.activeSelf != mostrar) cartelAyuda.SetActive(mostrar);
+        if (mostrar && Camera.main != null)
+        {
+            cartelAyuda.transform.rotation = Quaternion.LookRotation(cartelAyuda.transform.position - Camera.main.transform.position);
+        }
     }
 
     void Update()
