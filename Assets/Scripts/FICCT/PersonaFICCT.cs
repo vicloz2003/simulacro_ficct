@@ -148,6 +148,7 @@ public class PersonaFICCT : Interactuable
 
     void Update()
     {
+        Apartarse();
         if (EstadoActual == Estado.Rutina)
         {
             Rutina();
@@ -222,6 +223,26 @@ public class PersonaFICCT : Interactuable
         agente.SetDestination(puntoEncuentro.position + lugarEnElPunto);
         CambiarEstado(Estado.ASalvo);
         personas.Registrar(this);
+    }
+
+    // Si el jugador se le pega, la persona se hace a un lado (el NavMeshAgent no esquiva al jugador por sí solo).
+    void Apartarse()
+    {
+        if (!agente.enabled || !agente.isOnNavMesh || EstadoActual == Estado.Quieta)   // las heridas sentadas no se deslizan
+        {
+            return;
+        }
+        Vector3 lejos = transform.position - jugador.position;
+        lejos.y = 0f;
+        if (Mathf.Abs(transform.position.y - jugador.position.y) > 1.5f || lejos.sqrMagnitude > 0.9f * 0.9f)
+        {
+            return;
+        }
+        if (lejos.sqrMagnitude < 0.0001f)
+        {
+            lejos = transform.right;
+        }
+        agente.Move(lejos.normalized * 2.5f * Time.deltaTime);
     }
 
     // El jugador entró a la zona segura: si esta persona lo venía siguiendo, llega con él.
