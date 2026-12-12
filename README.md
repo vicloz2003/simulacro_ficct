@@ -4,6 +4,7 @@ Segundo parcial: simulacro de incendio en primera persona dentro de la FICCT (UA
 
 - Escena: `Assets/Scenes/FICCT_PlantaBaja.unity`
 - Ejecutable para Windows: [SimulacroFICCT_Windows.zip](https://github.com/vicloz2003/simulacro_ficct/releases/download/v1.0/SimulacroFICCT_Windows.zip) (release v1.0). Descomprimir y abrir `SimulacroFICCT.exe`, no necesita Unity.
+- Video de una partida completa (2 min): [Video_partida_completa.mp4](https://github.com/vicloz2003/simulacro_ficct/releases/download/v1.0/Video_partida_completa.mp4)
 
 ## El edificio por fuera
 
