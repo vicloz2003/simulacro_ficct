@@ -80,7 +80,7 @@ public static class MontarSimulacion
         so.ApplyModifiedPropertiesWithoutUndo();
         so = new SerializedObject(objetivos);
         var textos = so.FindProperty("objetivos");
-        string[] listaObjetivos = { "Activa la alarma con el pulsador", "Rescata a 3 personas heridas o atrapadas (0/3)", "Llega al punto de encuentro (plaza)" };
+        string[] listaObjetivos = { "Activa la alarma con el pulsador", "Rescata a las 4 personas heridas o atrapadas (0/4)", "Llega al punto de encuentro (plaza)" };
         textos.arraySize = listaObjetivos.Length;
         for (int i = 0; i < listaObjetivos.Length; i++) textos.GetArrayElementAtIndex(i).stringValue = listaObjetivos[i];
         so.ApplyModifiedPropertiesWithoutUndo();
@@ -162,7 +162,7 @@ public static class MontarSimulacion
         var gestorPersonas = raiz.AddComponent<GestorPersonas>();
         Asignar(gestorPersonas, "objetivos", objetivos);
         so = new SerializedObject(gestorPersonas);
-        so.FindProperty("pista").stringValue = "Tienen una flecha amarilla sobre la cabeza:\n      piso 2: aula detrás del pulsador y segunda aula del otro lado del pasillo;\n      piso 1: primera aula a la derecha y pasillo, al salir de la escalera principal";
+        so.FindProperty("pista").stringValue = "Tienen una flecha amarilla sobre la cabeza:\n      piso 2: aula detrás del pulsador y segunda aula del otro lado del pasillo;\n      piso 1: primera aula a la derecha al salir de la escalera principal, y puerta de la terraza";
         so.ApplyModifiedPropertiesWithoutUndo();
         Asignar(gestor, "personas", gestorPersonas);
         UnityEventTools.AddPersistentListener(Evento(gestor), gestorPersonas.EvacuarTodas);
@@ -175,9 +175,9 @@ public static class MontarSimulacion
         so = new SerializedObject(pantalla);
         so.FindProperty("instrucciones").stringValue =
             "Hay un incendio en la FICCT. Tienes 3 minutos desde la alarma para llegar al punto de encuentro en la plaza.\n"
-            + "Activa el pulsador del pasillo (E). Rescata a 3 personas heridas o atrapadas: acércate y pulsa E para que te sigan hasta la plaza.\n"
+            + "Activa el pulsador del pasillo (E). Rescata a las 4 personas heridas o atrapadas: acércate y pulsa E para que te sigan hasta la plaza.\n"
             + "Con el extintor (E para recogerlo, clic para usarlo) apagas fuegos chicos; los grandes no.\n"
-            + "En el humo agáchate (C): pierdes vida más lento. Si la escalera se derrumba, usa la de emergencia del fondo.";
+            + "En el humo agáchate (C): pierdes vida más lento. Si la escalera principal se derrumba, desde el piso 1 sal por la puerta roja de emergencia al fondo del pasillo.";
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
@@ -243,9 +243,9 @@ public static class MontarSimulacion
         Foco("Fuego_pasillo_piso2", new Vector3(9.8f, y2, 42f), false, 0f);     // pegado a la pared oeste: queda paso por el lado este
         Foco("Fuego_puerta_aula_piso2", new Vector3(9.9f, y2, 34.6f), false, 5f);   // tapa la puerta del aula del herido
         Foco("Fuego_escalera_principal", new Vector3(0.4f, 2.15f, 19.2f), true, 8f);
-        Foco("Fuego_pasillo_piso1", new Vector3(11f, y1, 41f), true, 16f);
+        Foco("Fuego_aula_oeste_piso1", new Vector3(2f, y1, 42f), true, 16f);   // dentro del aula, contra la pared del fondo: no corta el pasillo
         Foco("Fuego_fondo_piso2", new Vector3(12.2f, y2, 52f), false, 22f);     // pegado a la pared este
-        Foco("Fuego_aulas_piso1", new Vector3(11f, y1, 30f), false, 28f);
+        Foco("Fuego_aulas_piso1", new Vector3(12.2f, y1, 30f), false, 28f);   // pegado a la pared este: queda paso
         var propagacion = contenedor.gameObject.AddComponent<PropagacionFuego>();
         so = new SerializedObject(propagacion);
         var lf = so.FindProperty("focos"); var lt = so.FindProperty("segundosDesdeInicio");
@@ -348,10 +348,16 @@ public static class MontarSimulacion
         {
             float y = nivelPiso(k);
             var escalera = Senal("SALIDA ESCALERA", new Vector3(11f, y + 2.6f, 25.75f), true, false);
-            var sse = new SerializedObject(escalera);
-            sse.FindProperty("textoBloqueada").stringValue = "NO USAR";   // señalización dinámica: la ruta ya no es segura
-            sse.ApplyModifiedPropertiesWithoutUndo();
-            principales.Add(escalera);
+            // el derrumbe corta la escalera principal entre el piso 1 y la planta baja: solo el letrero del piso 1
+            // pasa a rojo con "SALIDA BLOQUEADA"; desde los pisos de arriba la escalera sigue sirviendo para bajar hasta el piso 1
+            if (k == 1)
+            {
+                principales.Add(escalera);
+            }
+            else
+            {
+                deEmergencia.Add(escalera);
+            }
             deEmergencia.Add(Senal("SALIDA DE EMERGENCIA", new Vector3(11f, y + 2.7f, 64.75f), false, true));
             deEmergencia.Add(Senal("SALIDA", new Vector3(9.4f, y + 2.45f, 69.6f), false, false));
         }
@@ -736,7 +742,7 @@ public static class MontarSimulacion
         // 22 personas: PB 4, piso 1 5, piso 2 5, piso 3 4, piso 4 4 (con 3 heridas y 1 desorientada)
         for (int i = 0; i < 4; i++) Crear(0, PersonaFICCT.Tipo.Normal);
         for (int i = 0; i < 3; i++) Crear(1, PersonaFICCT.Tipo.Normal);
-        Crear(1, PersonaFICCT.Tipo.Desorientada, new Vector3(11f, nivelPiso(1), 35f));
+        Crear(1, PersonaFICCT.Tipo.Desorientada, new Vector3(11f, nivelPiso(1), 12.6f));   // en la puerta de vidrio de la terraza, del lado de afuera
         Crear(1, PersonaFICCT.Tipo.Herida, new Vector3(17.5f, nivelPiso(1), 33f));
         for (int i = 0; i < 3; i++) Crear(2, PersonaFICCT.Tipo.Normal);
         Crear(2, PersonaFICCT.Tipo.Herida, new Vector3(5.5f, nivelPiso(2), 32f));
@@ -823,8 +829,23 @@ public static class MontarSimulacion
         // con el derrumbe: se hornea un NavMesh temporal con los escombros (sin guardar) y se repite la prueba
         var escombros = GameObject.Find("Derrumbe_escalera_principal").transform.Find("Escombros").gameObject;
         escombros.SetActive(true);
+        // y con todos los fuegos encendidos a su tamaño final (menos el de la puerta del aula, que el jugador apaga):
+        // una caja del tamaño de su NavMeshObstacle, para ver que ningún fuego corta un pasillo
+        foreach (var f in Object.FindObjectsByType<Fuego>(FindObjectsSortMode.None))
+        {
+            if (f.name == "Fuego_puerta_aula_piso2") { f.gameObject.SetActive(false); continue; }   // ya apagado
+            float s = new SerializedObject(f).FindProperty("escalaFinal").floatValue;
+            var caja = new GameObject("Prueba_" + f.name).AddComponent<BoxCollider>();
+            caja.transform.position = f.transform.position + Vector3.up * 0.75f * s;
+            caja.size = new Vector3(1.2f * s, 1.5f * s, 1.2f * s);
+        }
         Object.FindAnyObjectByType<Unity.AI.Navigation.NavMeshSurface>().BuildNavMesh();
-        Probar(lugares, destino.position, ruta, " (con derrumbe)");
+        var conHeridos = new System.Collections.Generic.List<(string, Vector3)>(lugares)
+        {
+            ("Herida aula piso2", new Vector3(5.8f, 8.3f, 32f)), ("Herida aula este piso2", new Vector3(17.5f, 8.3f, 41f)),
+            ("Herida aula piso1", new Vector3(17.5f, 4.3f, 33f)), ("Atrapada terraza piso1", new Vector3(11f, 4.3f, 12.6f)),
+        };
+        Probar(conHeridos.ToArray(), destino.position, ruta, " (con derrumbe y fuegos)");
     }
 
     static void Probar((string, Vector3)[] lugares, Vector3 destino, NavMeshPath ruta, string sufijo)

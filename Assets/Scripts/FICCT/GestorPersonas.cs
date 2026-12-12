@@ -6,8 +6,8 @@ using UnityEngine;
 public class GestorPersonas : MonoBehaviour
 {
     [SerializeField] GestorObjetivos objetivos;
-    [SerializeField] int objetivoRescate = 1;   // número del objetivo "Rescata a 3 personas" en GestorObjetivos
-    [SerializeField] int meta = 3;              // personas que hay que salvar para cumplir la misión
+    [SerializeField] int objetivoRescate = 1;   // número del objetivo "Rescata a todas las personas" en GestorObjetivos
+    int meta;                                   // hay que salvar a todas las heridas y atrapadas (el enunciado pide al menos 3)
     [SerializeField] string pista = "";         // dónde están (se muestra junto al contador)
 
     PersonaFICCT[] todas;
@@ -26,6 +26,7 @@ public class GestorPersonas : MonoBehaviour
         {
             if (p.TipoPersona != PersonaFICCT.Tipo.Normal) necesitanAyuda++;
         }
+        meta = necesitanAyuda;
         ActualizarObjetivo();
     }
 
@@ -73,13 +74,13 @@ public class GestorPersonas : MonoBehaviour
 
     void ActualizarObjetivo()
     {
-        objetivos.CambiarTexto(objetivoRescate, "Rescata a " + meta + " personas heridas o atrapadas (" + Mathf.Min(rescatadas, meta) + "/" + meta + ")"
+        objetivos.CambiarTexto(objetivoRescate, "Rescata a las " + meta + " personas heridas o atrapadas (" + Mathf.Min(rescatadas, meta) + "/" + meta + ")"
             + (pista != "" ? "\n      " + pista : ""));
     }
 
     public string Resumen()
     {
-        return "Personas salvadas por ti: " + salvadas + " (meta: " + meta + ")"
+        return "Personas salvadas por ti: " + salvadas + " de " + meta
             + "\nPersonas evacuadas en total: " + evacuados + " de " + todas.Length;
     }
 }

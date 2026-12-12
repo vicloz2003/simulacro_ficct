@@ -44,7 +44,7 @@ public class SecuenciaEmergencia : MonoBehaviour
             yield break;
         }
         derrumbe.Bloquear();
-        Avisar("¡Se derrumbó la escalera principal!\nSal por la escalera de emergencia: puerta roja junto a los baños", 6f);
+        Avisar("¡Se derrumbó la escalera principal entre el piso 1 y la planta baja!\nDesde el piso 1 sal por la escalera de emergencia: puerta roja al fondo del pasillo", 7f);
         foreach (SenalEstado s in senalesRutaPrincipal)
         {
             s.MostrarBloqueada();
