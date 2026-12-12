@@ -3,6 +3,7 @@
 Segundo parcial: simulacro de incendio en primera persona dentro de la FICCT (UAGRM), hecho con Unity 6.4 (6000.4.9f1, URP).
 
 - Escena: `Assets/Scenes/FICCT_PlantaBaja.unity`
+- Ejecutable para Windows: [SimulacroFICCT_Windows.zip](https://github.com/vicloz2003/simulacro_ficct/releases/download/v1.0/SimulacroFICCT_Windows.zip) (release v1.0). Descomprimir y abrir `SimulacroFICCT.exe`, no necesita Unity.
 
 ## El edificio por fuera
 
