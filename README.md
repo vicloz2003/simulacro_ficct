@@ -42,7 +42,7 @@ A los 15 segundos de la alarma se derrumba la escalera principal entre la planta
 1. **Activar la alarma**: pulsador rojo en la pared del pasillo del piso 2. Si nadie lo usa en 20 s desde que empieza el fuego, la alarma salta sola y la misión queda sin cumplir.
 2. **Rescatar a 3 personas heridas o atrapadas**: hay que acercarse, pulsar E y llevarlas hasta el punto de encuentro (te siguen). Cuenta cualquiera de las cuatro que hay, cada una con una flecha amarilla sobre la cabeza:
    - piso 2: herida sentada en el aula que queda detrás del pulsador (un fuego chico tapa la puerta: hay que apagarlo con el extintor);
-   - piso 2: herida en el vestíbulo de los baños del fondo, junto a la puerta roja de emergencia;
+   - piso 2: herida en la segunda aula del otro lado del pasillo (frente al pulsador), a mitad del pasillo;
    - piso 1: herida en la primera aula a la derecha al salir de la escalera principal;
    - piso 1: persona atrapada en el pasillo; al sonar la alarma se paraliza y no sale sola.
 3. **Llegar al punto de encuentro** antes de que se acabe el tiempo.

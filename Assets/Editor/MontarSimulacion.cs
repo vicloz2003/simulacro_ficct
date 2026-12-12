@@ -162,7 +162,7 @@ public static class MontarSimulacion
         var gestorPersonas = raiz.AddComponent<GestorPersonas>();
         Asignar(gestorPersonas, "objetivos", objetivos);
         so = new SerializedObject(gestorPersonas);
-        so.FindProperty("pista").stringValue = "Tienen una flecha amarilla sobre la cabeza:\n      piso 2: aula detrás del pulsador y baños del fondo (puerta roja);\n      piso 1: primera aula a la derecha y pasillo, al salir de la escalera principal";
+        so.FindProperty("pista").stringValue = "Tienen una flecha amarilla sobre la cabeza:\n      piso 2: aula detrás del pulsador y segunda aula del otro lado del pasillo;\n      piso 1: primera aula a la derecha y pasillo, al salir de la escalera principal";
         so.ApplyModifiedPropertiesWithoutUndo();
         Asignar(gestor, "personas", gestorPersonas);
         UnityEventTools.AddPersistentListener(Evento(gestor), gestorPersonas.EvacuarTodas);
@@ -723,7 +723,7 @@ public static class MontarSimulacion
         Crear(1, PersonaFICCT.Tipo.Herida, new Vector3(17.5f, nivelPiso(1), 33f));
         for (int i = 0; i < 3; i++) Crear(2, PersonaFICCT.Tipo.Normal);
         Crear(2, PersonaFICCT.Tipo.Herida, new Vector3(5.5f, nivelPiso(2), 32f));
-        Crear(2, PersonaFICCT.Tipo.Herida, new Vector3(11.2f, nivelPiso(2), 66.4f));
+        Crear(2, PersonaFICCT.Tipo.Herida, new Vector3(17.5f, nivelPiso(2), 41f));   // segunda aula del lado este, a mitad del pasillo
         for (int i = 0; i < 4; i++) Crear(3, PersonaFICCT.Tipo.Normal);
         for (int i = 0; i < 4; i++) Crear(4, PersonaFICCT.Tipo.Normal);
     }
