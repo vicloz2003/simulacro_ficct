@@ -11,6 +11,7 @@ public class SenalEstado : MonoBehaviour
     [SerializeField] Color colorLibre = new Color(0.1f, 0.7f, 0.25f);
     [SerializeField] bool empezarComoSalida;          // agregado: letrero de salida (normal / emergencia / bloqueada)
     [SerializeField] string textoSalida = "SALIDA";
+    [SerializeField] string textoBloqueada = "SALIDA BLOQUEADA";   // agregado: por ejemplo "ESCALERA BLOQUEADA"
 
     static readonly int idColor = Shader.PropertyToID("_ColorBase");
     static readonly int idPulso = Shader.PropertyToID("_Pulso");
@@ -42,7 +43,7 @@ public class SenalEstado : MonoBehaviour
 
     public void MostrarBloqueada()
     {
-        Aplicar(colorCerrada, 1f, "SALIDA BLOQUEADA");
+        Aplicar(colorCerrada, 1f, textoBloqueada);
     }
 
     public void MostrarCerrada()

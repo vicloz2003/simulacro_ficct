@@ -35,7 +35,7 @@ Segundo parcial: simulacro de incendio en primera persona dentro de la FICCT (UA
 
 El jugador empieza en el pasillo de aulas del piso 2. A los 8 segundos empieza el fuego en ese pasillo y se propaga a otras zonas. Desde que suena la alarma hay **3 minutos** para llegar al punto de encuentro (zona verde en la plaza, al oeste del edificio).
 
-A los 15 segundos de la alarma se derrumba la escalera principal entre la planta baja y el piso 1. Desde ese momento hay que salir por la escalera de emergencia exterior (puerta roja al final del pasillo de los baños, pisos 1 a 4).
+A los 15 segundos de la alarma se derrumba la escalera principal entre la planta baja y el piso 1. Los letreros de la escalera principal pasan a rojo con «NO USAR» y desde ese momento hay que salir por la escalera de emergencia exterior (puerta roja al final del pasillo de los baños, pisos 1 a 4).
 
 ## Misiones
 
@@ -68,7 +68,7 @@ Al terminar, la pantalla de resultados muestra si el simulacro fue un éxito o u
 | 4.2 Propagación del fuego y del humo | `Assets/Scripts/FICCT/PropagacionFuego.cs` (corrutina que enciende focos nuevos), `Fuego.Crecer` (corrutina), `HumoAmbiente` (niebla que se espesa) |
 | 4.2 Humo: más daño de pie que agachado | `Assets/Scripts/Simulacion/ExposicionJugador.cs` (factor 0,3 agachado) + `ControladorPrimeraPersona.Agachado` + `SaludJugador.RecibirDanio` |
 | 4.3 Ruta bloqueada con NavMeshObstacle carve | Derrumbe en la escalera principal: `BloqueoRuta` + `NavMeshObstacle` (carve), lo dispara `SecuenciaEmergencia`; las personas piden ruta cada 0,5 s y bajan por la escalera de emergencia |
-| 4.4 Señales con Shader Graph | `Assets/Materiales/SG_Senal.shadergraph` + `Assets/Scripts/Interaccion/SenalEstado.cs` (`MostrarNormal`, `MostrarEmergencia`, `MostrarBloqueada`) |
+| 4.4 Señales con Shader Graph | `Assets/Materiales/SG_Senal.shadergraph` + `Assets/Scripts/Interaccion/SenalEstado.cs` (`MostrarNormal`, `MostrarEmergencia`, `MostrarBloqueada`, en la escalera principal pasa a rojo con «NO USAR») |
 | 4.4 Corte de luces | `Assets/Scripts/FICCT/CorteLuces.cs` (apaga las luces normales y los focos) y `Assets/Scripts/Ambiente/ControladorIluminacion.cs` (luces rojas y Volume de emergencia) |
 
 ## Origen del código

@@ -156,7 +156,9 @@ public class PersonaFICCT : Interactuable
         {
             Vector3 destino = pasoIntermedio ? puntoEncuentro.position + lugarEnElPunto : puntoIntermedio.position;
             PedirRuta(destino);
-            if (!pasoIntermedio && Vector3.Distance(transform.position, puntoIntermedio.position) < 1.5f)
+            // si el punto intermedio quedó cortado (por ejemplo, la salida de emergencia derrumbada), ir directo al punto de encuentro
+            bool cortado = !agente.pathPending && agente.hasPath && agente.pathStatus != UnityEngine.AI.NavMeshPathStatus.PathComplete;
+            if (!pasoIntermedio && (cortado || Vector3.Distance(transform.position, puntoIntermedio.position) < 1.5f))
             {
                 pasoIntermedio = true;
                 proximaRuta = 0f;

@@ -258,22 +258,35 @@ public static class MontarSimulacion
         bloqueo.transform.SetParent(contenedor, false);
         var escombros = new GameObject("Escombros");
         escombros.transform.SetParent(bloqueo.transform, false);
-        escombros.transform.position = new Vector3(1.5f, 2.15f + 0.8f, 21.6f);
+        // tapa el descanso entero, con altura hasta casi el piso 1 para que no se pueda pasar por encima
+        escombros.transform.position = new Vector3(2.45f, 3.2f, 21.6f);
         var colEsc = escombros.AddComponent<BoxCollider>();
-        colEsc.size = new Vector3(6.4f, 1.6f, 7.9f);
+        colEsc.size = new Vector3(8.3f, 2.1f, 7.9f);
         var obstaculo = escombros.AddComponent<NavMeshObstacle>();
         obstaculo.shape = NavMeshObstacleShape.Box;
         obstaculo.size = colEsc.size;
         obstaculo.carving = true;
+        // y el comienzo del tramo que baja a la planta baja
+        var tramo = new GameObject("Escombros_tramo");
+        tramo.transform.SetParent(escombros.transform, false);
+        tramo.transform.position = new Vector3(6.5f, 2.6f, 19.85f);
+        var colTramo = tramo.AddComponent<BoxCollider>();
+        colTramo.size = new Vector3(3.6f, 3.2f, 3.3f);
+        var obsTramo = tramo.AddComponent<NavMeshObstacle>();
+        obsTramo.shape = NavMeshObstacleShape.Box;
+        obsTramo.size = colTramo.size;
+        obsTramo.carving = true;
         var matEscombros = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materiales/Mat_Escombros.mat");
         var azar = new System.Random(65);
-        for (int i = 0; i < 14; i++)
+        for (int i = 0; i < 22; i++)
         {
             var bloque = GameObject.CreatePrimitive(PrimitiveType.Cube);
             bloque.name = "Escombro";
             Object.DestroyImmediate(bloque.GetComponent<Collider>());
             bloque.transform.SetParent(escombros.transform, false);
-            bloque.transform.localPosition = new Vector3((float)azar.NextDouble() * 5.6f - 2.8f, (float)azar.NextDouble() * 0.9f - 0.5f, (float)azar.NextDouble() * 7f - 3.5f);
+            bloque.transform.localPosition = i < 14
+                ? new Vector3((float)azar.NextDouble() * 7.4f - 3.8f, (float)azar.NextDouble() * 1.1f - 1.0f, (float)azar.NextDouble() * 7f - 3.5f)
+                : new Vector3(3.0f + (float)azar.NextDouble() * 2.6f, (float)azar.NextDouble() * 1.6f - 1.9f, (float)azar.NextDouble() * 2.8f - 3.1f);   // sobre el tramo que baja
             bloque.transform.localRotation = Quaternion.Euler(azar.Next(0, 40), azar.Next(0, 360), azar.Next(0, 40));
             float t = 0.6f + (float)azar.NextDouble() * 1.2f;
             bloque.transform.localScale = new Vector3(t * 1.4f, t * 0.6f, t);
@@ -334,7 +347,11 @@ public static class MontarSimulacion
         for (int k = 1; k <= pisos; k++)
         {
             float y = nivelPiso(k);
-            principales.Add(Senal("SALIDA ESCALERA", new Vector3(11f, y + 2.6f, 25.75f), true, false));
+            var escalera = Senal("SALIDA ESCALERA", new Vector3(11f, y + 2.6f, 25.75f), true, false);
+            var sse = new SerializedObject(escalera);
+            sse.FindProperty("textoBloqueada").stringValue = "NO USAR";   // señalización dinámica: la ruta ya no es segura
+            sse.ApplyModifiedPropertiesWithoutUndo();
+            principales.Add(escalera);
             deEmergencia.Add(Senal("SALIDA DE EMERGENCIA", new Vector3(11f, y + 2.7f, 64.75f), false, true));
             deEmergencia.Add(Senal("SALIDA", new Vector3(9.4f, y + 2.45f, 69.6f), false, false));
         }
